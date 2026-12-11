@@ -445,6 +445,9 @@
       `${logRecord.employeeId} · ${logRecord.role} (${logRecord.confidence}%)`,
       'success'
     );
+    if (isOut && method === 'LIVE_CAMERA' && state.cameraActive) {
+      handleStopCamera();
+    }
   }
 
   async function handleStartCamera() {
@@ -612,6 +615,7 @@
       }
     }
     applyPendingEnrollmentPhoto(dataUrl, descriptor);
+    handleStopCamera();
     const enrollSection = document.getElementById('enrollment');
     if (enrollSection) {
       enrollSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
