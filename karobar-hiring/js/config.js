@@ -14,8 +14,8 @@
     defaultGeminiModel: 'gemini-3.5-flash-lite',
     geminiApiKey: '',
     // Leave null for in-memory + live payload preview until friend's Admin API is wired
-    externalAdminApiUrl: null,
-    attendanceApiUrl: null,
+    externalAdminApiUrl: 'https://neon-hackathon.onrender.com/api',
+    attendanceApiUrl: 'https://neon-hackathon.onrender.com/api',
     defaultRubric: {
       targetRole: 'Store & Operations Associate',
       requiredSkills: ['inventory', 'customer service', 'pos', 'whatsapp', 'excel', 'urdu', 'cash handling'],

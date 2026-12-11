@@ -14,7 +14,7 @@
     terminalId: 'TERM-HQ-BLDG4-01',
     terminalLocation: 'Building 4 · Main Lobby',
     // Leave null to run in pure in-memory adapter mode until the external DB module is connected.
-    externalApiBaseUrl: null,
+    externalApiBaseUrl: 'https://neon-hackathon.onrender.com/api',
     // Face recognition thresholds (Euclidean distance for 128-D descriptors: lower = stricter match)
     faceMatchMaxDistance: 0.52,
     autoDetectIntervalMs: 900,

@@ -26,9 +26,10 @@
       if (!this.config.externalAdminApiUrl) {
         return [];
       }
-      const res = await fetch(`${this.config.externalAdminApiUrl}/hiring/incoming-cvs`);
+      const res = await fetch(`${this.config.externalAdminApiUrl}/candidates`);
       if (!res.ok) throw new Error(`Incoming CV API HTTP ${res.status}`);
-      return await res.json();
+      const data = await res.json();
+      return Array.isArray(data) ? data : (data.candidates || []);
     }
 
     _emit(event, payload) {
@@ -58,13 +59,41 @@
         submittedAt: applicant.submittedAt
       };
       if (this.config.externalAdminApiUrl) {
-        await fetch(`${this.config.externalAdminApiUrl}/hiring/applicants`, {
+        await fetch(`${this.config.externalAdminApiUrl}/candidates`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            name: applicant.name,
+            phone: applicant.phone,
+            email: applicant.email || 'candidate@neonstore.pk',
+            roleApplied: applicant.roleApplied,
+            cvText: applicant.cvText || applicant.summary || ''
+          })
         }).catch(() => {});
       }
       return this._emit('hiring.applicant_scored', payload);
+    }
+
+    async approveCandidateForTraining(dbId) {
+      if (!this.config.externalAdminApiUrl || !dbId) return null;
+      const res = await fetch(`${this.config.externalAdminApiUrl}/candidates/${dbId}/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision: 'select_training' })
+      });
+      if (!res.ok) throw new Error(`Decision API HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async updateTrainingProgress(dbId, progressArray) {
+      if (!this.config.externalAdminApiUrl || !dbId) return null;
+      const res = await fetch(`${this.config.externalAdminApiUrl}/candidates/${dbId}/training`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ progress: progressArray })
+      });
+      if (!res.ok) throw new Error(`Training API HTTP ${res.status}`);
+      return await res.json();
     }
 
     async notifyAdminTrainingCompleted(candidate) {
@@ -76,19 +105,32 @@
         completedAt: new Date().toISOString(),
         status: 'TRAINING_COMPLETED_PENDING_ONBOARD'
       };
-      if (this.config.externalAdminApiUrl) {
-        await fetch(`${this.config.externalAdminApiUrl}/training/completed`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
+      if (this.config.externalAdminApiUrl && candidate.dbId) {
+        await this.updateTrainingProgress(
+          candidate.dbId,
+          candidate.trainingDays || [true, true, true, true, true, true, true]
+        ).catch(() => {});
       }
       return this._emit('training.completed', payload);
     }
 
     async registerOnboardedStaffInAttendance(candidate) {
+      let employeeCode = candidate.employeeId;
+      if (this.config.externalAdminApiUrl && candidate.dbId) {
+        const res = await fetch(`${this.config.externalAdminApiUrl}/candidates/${candidate.dbId}/onboard`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.staff && data.staff.employee_code) {
+            employeeCode = data.staff.employee_code;
+          }
+        }
+      }
+
       const staffPayload = {
-        employeeId: candidate.employeeId,
+        employeeId: employeeCode,
         name: candidate.name,
         role: candidate.roleApplied,
         department: candidate.department || 'Operations',
@@ -98,14 +140,6 @@
 
       if (this._channel) {
         this._channel.postMessage({ type: 'ONBOARD_STAFF', payload: staffPayload });
-      }
-
-      if (this.config.attendanceApiUrl) {
-        await fetch(`${this.config.attendanceApiUrl}/employees`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(staffPayload)
-        }).catch(() => {});
       }
 
       return this._emit('staff.auto_onboarded_to_attendance', staffPayload);
