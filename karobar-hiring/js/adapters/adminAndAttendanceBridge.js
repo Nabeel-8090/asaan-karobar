@@ -32,6 +32,16 @@
       return Array.isArray(data) ? data : (data.candidates || []);
     }
 
+    async fetchStaffFromApi() {
+      if (!this.config.externalAdminApiUrl) {
+        return [];
+      }
+      const res = await fetch(`${this.config.externalAdminApiUrl}/staff`);
+      if (!res.ok) throw new Error(`Staff API HTTP ${res.status}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data : (data.staff || []);
+    }
+
     _emit(event, payload) {
       const envelope = {
         schemaVersion: '1.0.0',
