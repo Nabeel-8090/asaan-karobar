@@ -99,6 +99,7 @@ function broadcastOrderUpdate(order) {
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '100kb' }));
+app.use('/api/local-images', express.static(path.resolve(here, '..', 's3-assets')));
 
 function readData(name) {
   return JSON.parse(fs.readFileSync(files[name], 'utf8'));
@@ -174,10 +175,8 @@ async function createOrder(payload, channel) {
     if (product.stock < quantity) {
       throw new ApiError(409, `Only ${product.stock} of "${product.name}" are currently in stock.`);
     }
-    const itemImage =
-      isS3Configured() && product.s3Key
-        ? (await getPresignedImageUrl(product.s3Key)) || product.images[0]
-        : product.images[0];
+    const hydratedProduct = await hydrateProductImages(product);
+    const itemImage = hydratedProduct?.images?.[0] || '';
     items.push({
       productId: product.id,
       name: product.title,

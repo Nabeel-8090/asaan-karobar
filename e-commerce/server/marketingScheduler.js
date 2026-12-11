@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import cron from 'node-cron';
-import { getPresignedImageUrl, isS3Configured } from './s3.js';
+import { hydrateProductImages } from './s3.js';
 
 const DEFAULT_CRON_SCHEDULE = '*/5 * * * *'; // Testing: every 5 minutes. Weekly production: '0 9 * * 1'
 const DEFAULT_KAROBAR_KEY = 'neon-karobar-studio-key-2026';
@@ -300,22 +300,22 @@ export function createMarketingScheduler({ dataDirectory, readData }) {
         `[Karobar Marketing] (${triggerSource}) Sending batch #${batchStart}-#${batchEnd} of Top ${topPool.length} to Karobar Studio: ${selectedProducts.map((p) => p.product_id).join(', ')}`,
       );
 
-      let outboundProducts = selectedProducts;
-      if (isS3Configured()) {
-        const s3KeyById = new Map(
-          (readData('products') || [])
-            .filter((item) => item && item.id && item.s3Key)
-            .map((item) => [item.id, item.s3Key]),
-        );
-        outboundProducts = await Promise.all(
-          selectedProducts.map(async (item) => {
-            const s3Key = s3KeyById.get(item.product_id);
-            if (!s3Key) return item;
-            const freshUrl = await getPresignedImageUrl(s3Key);
-            return freshUrl ? { ...item, image_url: freshUrl } : item;
-          }),
-        );
-      }
+      const productsById = new Map(
+        (readData('products') || [])
+          .filter((item) => item && item.id)
+          .map((item) => [item.id, item]),
+      );
+      const publicBase =
+        (process.env.ECOMMERCE_PUBLIC_URL || '').trim().replace(/\/+$/, '')
+        || `http://localhost:${process.env.PORT || 3001}`;
+      const outboundProducts = await Promise.all(
+        selectedProducts.map(async (item) => {
+          const rawProduct = productsById.get(item.product_id);
+          if (!rawProduct) return item;
+          const hydrated = await hydrateProductImages(rawProduct, { absoluteBaseUrl: publicBase });
+          return { ...item, image_url: hydrated?.images?.[0] || '' };
+        }),
+      );
 
       const result = await postWithRetry({
         trigger_source: triggerSource,
