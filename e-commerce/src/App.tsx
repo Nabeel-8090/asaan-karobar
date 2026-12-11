@@ -17,6 +17,21 @@ import {
 
 const API = (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL || '/api';
 
+const FALLBACK_IMAGE =
+  '/product-assets/electronics-and-audio/neon-pulse-360-portable-bluetooth-speaker-matte-black.webp';
+
+function resolveProductImage(url?: string): string {
+  if (!url) return FALLBACK_IMAGE;
+  const match = url.match(
+    /(?:amazonaws\.com\/(?:[^/]+\/)?|\/api\/product-assets\/|\/product-assets\/|s3-assets\/)((?:electronics-and-audio|everyday-and-lifestyle|kitchen-and-dining|room-decor|stationery)\/[^?#]+)/i
+  );
+  if (match?.[1]) {
+    const relPath = match[1].replace(/\.(jpg|jpeg|png)$/i, '.webp');
+    return `/product-assets/${relPath}`;
+  }
+  return url;
+}
+
 interface Product {
   id: number;
   slug: string;
@@ -340,10 +355,7 @@ export default function App() {
       {/* Full-Bleed Dark Hero */}
       <section className="relative -mt-16 flex min-h-[580px] items-end justify-center overflow-hidden bg-[#0b1018] pt-16 text-white lg:min-h-[680px]">
         <img
-          src={
-            heroProduct?.image_url ||
-            'https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?auto=format&fit=crop&w=1600&q=85'
-          }
+          src={resolveProductImage(heroProduct?.image_url)}
           alt={heroProduct?.name || 'NEON Flagship Spatial Hardware'}
           className="absolute inset-0 h-full w-full object-cover object-center opacity-85"
         />
@@ -402,7 +414,7 @@ export default function App() {
                 <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-xl">
                   {product ? (
                     <img
-                      src={product.image_url}
+                      src={resolveProductImage(product.image_url)}
                       alt={name}
                       className="h-24 w-40 rounded-xl object-cover transition duration-300 group-hover:scale-105"
                     />
@@ -486,7 +498,7 @@ export default function App() {
                   }`}
                 >
                   <img
-                    src={product.image_url}
+                    src={resolveProductImage(product.image_url)}
                     alt={product.name}
                     onClick={() => openProduct(product)}
                     className="absolute inset-0 h-full w-full cursor-pointer object-cover transition duration-700 group-hover:scale-105"
@@ -735,7 +747,7 @@ export default function App() {
 
             <div className="mt-6 grid gap-6 md:grid-cols-2">
               <img
-                src={selectedProduct.image_url}
+                src={resolveProductImage(selectedProduct.image_url)}
                 alt={selectedProduct.name}
                 className="h-64 w-full rounded-2xl bg-[#F5F6F8] object-cover"
               />
@@ -871,7 +883,7 @@ export default function App() {
                         className="flex items-center justify-between gap-3 rounded-2xl border border-[#DCE2E8] bg-[#F5F6F8] p-3.5"
                       >
                         <img
-                          src={product.image_url}
+                          src={resolveProductImage(product.image_url)}
                           alt={product.name}
                           className="h-14 w-14 rounded-xl object-cover"
                         />
