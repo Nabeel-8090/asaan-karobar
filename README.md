@@ -27,8 +27,8 @@ Organized into **three separate top-bar tabs** (`Hiring`, `Training`, `Onboardin
 **No internal database is included in this repository.** Both modules leave dedicated adapter hooks so the teammate's **Admin Website & Database** module can be attached cleanly:
 
 - **Hiring & Training → Admin Bridge**: `karobar-hiring/js/adapters/adminAndAttendanceBridge.js`
-  - Fetches incoming CVs via `fetchIncomingCvsFromApi()` and emits `hiring.applicant_scored`, `training.completed`, and `staff.auto_onboarded_to_attendance`.
-  - Configure `externalAdminApiUrl` and `attendanceApiUrl` in `karobar-hiring/js/config.js` (or in the Hiring UI).
+  - Automated API integration hook: incoming WhatsApp CVs are received via `fetchIncomingCvsFromApi()` / `KarobarHiring.receiveCvFromApi(...)` and emit `hiring.applicant_scored`, `training.completed`, and `staff.auto_onboarded_to_attendance`.
+  - Wire `externalAdminApiUrl` and `attendanceApiUrl` via environment/config in `karobar-hiring/js/config.js` (not entered manually in the UI).
 - **Attendance → Admin Database Bridge**: `karobar-attendance/js/adapters/databaseBridge.js`
   - Configure `externalApiBaseUrl` in `karobar-attendance/js/config.js` or attach a custom transport via `window.MetaAttendance.databaseBridge.attachTransport(...)`.
   - See `karobar-attendance/INTEGRATION.md` for full payload schemas.
