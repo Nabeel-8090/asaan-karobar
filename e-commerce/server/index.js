@@ -65,7 +65,7 @@ async function notifyTcsOrderAction(trackingId, actionPath, payload) {
           'x-api-key': tcsSharedSecret,
         },
         body: JSON.stringify(payload || {}),
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(35000),
       },
     );
     const data = await response.json().catch(() => ({}));
@@ -277,7 +277,7 @@ async function syncOrderToTcs(order) {
         'Idempotency-Key': order.id,
       },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(35000),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data?.shipment?.trackingId) {
