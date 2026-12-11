@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://neon-hackathon.onrender.com/api/:path*"
+      "destination": "https://neon-ecommerce-rtld.onrender.com/api/:path*"
     },
     {
       "source": "/((?!api/|assets/|.*\\..*).*)",
