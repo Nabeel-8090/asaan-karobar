@@ -56,6 +56,7 @@
     dom.idleUploadPhotoBtn = document.getElementById('idle-upload-photo-btn');
     dom.toggleCameraBtn = document.getElementById('toggle-camera-btn');
     dom.manualScanBtn = document.getElementById('manual-scan-btn');
+    dom.cameraCaptureEnrollBtn = document.getElementById('camera-capture-enroll-btn');
     dom.uploadVerifyBtn = document.getElementById('upload-verify-btn');
     dom.verifyPhotoInput = document.getElementById('verify-photo-input');
     dom.autoDetectToggle = document.getElementById('auto-detect-toggle');
@@ -85,7 +86,6 @@
     dom.enrollFacePreview = document.getElementById('enroll-face-preview');
     dom.enrollCaptureStatus = document.getElementById('enroll-capture-status');
     dom.enrollDescriptorStatus = document.getElementById('enroll-descriptor-status');
-    dom.enrollSnapCamBtn = document.getElementById('enroll-snap-cam-btn');
     dom.enrollUploadBtn = document.getElementById('enroll-upload-btn');
     dom.enrollPhotoInput = document.getElementById('enroll-photo-input');
     dom.enrollStepDetails = document.getElementById('enroll-step-details');
@@ -456,6 +456,7 @@
       dom.cameraIdleState.hidden = true;
       dom.toggleCameraBtn.textContent = 'Stop Camera';
       dom.manualScanBtn.disabled = false;
+      dom.cameraCaptureEnrollBtn.disabled = false;
       dom.hudFeedStatus.textContent = 'Live Camera Feed';
       dom.hudFeedStatus.className = 'hud-chip hud-chip--success';
       startAutoDetectLoop();
@@ -476,6 +477,7 @@
     dom.cameraIdleState.hidden = false;
     dom.toggleCameraBtn.textContent = 'Start Camera';
     dom.manualScanBtn.disabled = true;
+    dom.cameraCaptureEnrollBtn.disabled = true;
     dom.hudFeedStatus.textContent = 'Camera Standby';
     dom.hudFeedStatus.className = 'hud-chip';
     dom.hudMatchChip.textContent = 'Awaiting face frame';
@@ -610,6 +612,10 @@
       }
     }
     applyPendingEnrollmentPhoto(dataUrl, descriptor);
+    const enrollSection = document.getElementById('enrollment');
+    if (enrollSection) {
+      enrollSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   async function handleEnrollmentPhotoFile(file) {
@@ -809,7 +815,7 @@
       e.target.value = '';
     });
 
-    dom.enrollSnapCamBtn.addEventListener('click', handleEnrollmentCameraSnap);
+    dom.cameraCaptureEnrollBtn.addEventListener('click', handleEnrollmentCameraSnap);
     dom.enrollUploadBtn.addEventListener('click', () => dom.enrollPhotoInput.click());
     dom.enrollPhotoInput.addEventListener('change', (e) => {
       handleEnrollmentPhotoFile(e.target.files && e.target.files[0]);

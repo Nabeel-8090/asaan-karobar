@@ -232,6 +232,9 @@
                 <button type="button" class="btn btn-secondary-dark" id="manual-scan-btn" disabled>
                   Scan &amp; Log Now
                 </button>
+                <button type="button" class="btn btn-secondary-dark" id="camera-capture-enroll-btn" disabled>
+                  Capture for Enrollment
+                </button>
                 <button type="button" class="btn btn-secondary-dark" id="upload-verify-btn">
                   Upload Photo
                 </button>
@@ -324,7 +327,7 @@
 
             <div class="form-stack">
               <div class="form-field">
-                <label>Step 1 · Capture Face Photo</label>
+                <label>Step 1 · Captured Face Photo</label>
                 <div class="face-capture-box">
                   <div class="face-capture-box__preview" id="enroll-face-preview">
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -337,12 +340,9 @@
                       No face snapshot attached
                     </div>
                     <div class="type-small" id="enroll-descriptor-status" style="margin-top: 2px;">
-                      Capture from live webcam or upload a clear front-facing photo to continue.
+                      Click "Capture for Enrollment" on the camera above, or upload a photo here.
                     </div>
                     <div class="face-capture-box__actions">
-                      <button type="button" class="btn btn-primary" id="enroll-snap-cam-btn">
-                        Capture Webcam
-                      </button>
                       <button type="button" class="btn btn-secondary" id="enroll-upload-btn">
                         Upload Photo
                       </button>
