@@ -65,6 +65,12 @@
   }
 
   async function processAndScoreApplicant({ applicantId, name, phone, roleApplied, source, cvText }) {
+    showToast(
+      'CV Received',
+      `Incoming CV for ${name} received via API. Starting AI analysis...`,
+      'info'
+    );
+
     const ats = await atsService.scoreCv({
       applicantName: name,
       roleApplied,
