@@ -23,7 +23,6 @@
     };
     dom.navStatsSummary = document.getElementById('nav-stats-summary');
 
-    dom.adminApiUrlInput = document.getElementById('admin-api-url-input');
     dom.runAtsScoringBtn = document.getElementById('run-ats-scoring-btn');
     dom.syncIncomingCvsBtn = document.getElementById('sync-incoming-cvs-btn');
 
@@ -66,6 +65,12 @@
   }
 
   async function processAndScoreApplicant({ applicantId, name, phone, roleApplied, source, cvText }) {
+    showToast(
+      'CV Received',
+      `Incoming CV for ${name} received via API. Starting AI analysis...`,
+      'info'
+    );
+
     const ats = await atsService.scoreCv({
       applicantName: name,
       roleApplied,
@@ -324,8 +329,7 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tabTarget));
     });
 
-    dom.runAtsScoringBtn.addEventListener('click', async () => {
-      Config.externalAdminApiUrl = dom.adminApiUrlInput.value.trim() || null;
+    dom.runAtsScoringBtn.addEventListener('click', () => {
       dom.syncIncomingCvsBtn.click();
     });
 

@@ -1,13 +1,14 @@
 /**
- * Karobar Hiring, Training & Onboarding Configuration
+ * Karobar People — Hiring, Training & Onboarding Configuration
  *
- * Default AI Model: gemini-3.5-flash-lite (15 RPM, 250K TPM, 500 RPD)
- * External Connections:
- *   1. Admin Website API (friend's module) -> externalAdminApiUrl
- *   2. Attendance Website (karobar-attendance) -> BroadcastChannel + attendanceApiUrl
+ * Deployment Note:
+ * Update `externalAdminApiUrl` and `attendanceApiUrl` below (or inject via
+ * `window.__ENV__`) with your live Vercel / Admin API URLs.
  */
 (function (global) {
   'use strict';
+
+  const env = global.__ENV__ || {};
 
   const HiringConfig = {
     companyName: 'Karobar SMB',
