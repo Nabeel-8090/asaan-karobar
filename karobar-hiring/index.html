@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karobar People — AI Hiring, 7-Day Training &amp; Onboarding</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/data/sampleApplicants.js"></script>
+  <script defer src="js/services/atsService.js"></script>
+  <script defer src="js/adapters/adminAndAttendanceBridge.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container site-nav__inner">
+      <a href="#top" class="brand-mark">
+        <svg class="brand-mark__infinity" viewBox="0 0 42 24" fill="none" aria-hidden="true">
+          <path
+            d="M11.2 4C6.1 4 2.5 7.9 2.5 12.2C2.5 16.6 5.9 20 10.6 20C14.7 20 17.7 17.2 21 12.1C24.3 7 27.3 4 31.4 4C36.1 4 39.5 7.4 39.5 11.8C39.5 16.1 35.9 20 30.8 20C26.7 20 23.8 17.3 21 13"
+            stroke="currentColor"
+            stroke-width="3.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span>Karobar People</span>
+        <span class="brand-mark__tag">Hiring &amp; Training</span>
+      </a>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="site-nav__links">
+          <li><a href="#hiring">1. AI Hiring</a></li>
+          <li><a href="#training">2. 7-Day Training</a></li>
+          <li><a href="#onboarding">3. Onboarding</a></li>
+        </ul>
+      </nav>
+
+      <div class="site-nav__actions">
+        <a href="#hiring" class="btn btn-primary">Screen CVs</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow-pill eyebrow-pill--light">
+            <span class="eyebrow-dot eyebrow-dot--live"></span>
+            Track 04 · People &amp; Teams
+          </span>
+          <h1 class="type-display-1">Hire smarter. Train in 7 days. Onboard automatically.</h1>
+          <p class="type-body" style="margin-top: 18px; max-width: 560px;">
+            Collect CVs from WhatsApp or direct upload, score them with Gemini 3.5 Flash Lite ATS,
+            and sync approvals with your Admin and Attendance websites.
+          </p>
+          <div class="hero-actions">
+            <a href="#hiring" class="btn btn-primary">Submit &amp; Score CVs</a>
+            <a href="#training" class="btn btn-secondary">Open 7-Day Training</a>
+          </div>
+
+          <div class="hero-stats">
+            <div>
+              <div class="stat-item__value" id="stat-applicants">0</div>
+              <div class="stat-item__label">CVs Screened</div>
+            </div>
+            <div>
+              <div class="stat-item__value" id="stat-training">0</div>
+              <div class="stat-item__label">In 7-Day Training</div>
+            </div>
+            <div>
+              <div class="stat-item__value" id="stat-onboarded">0</div>
+              <div class="stat-item__label">Onboarded to Attendance</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-card surface-card--white">
+          <span class="eyebrow-pill eyebrow-pill--light" style="margin-bottom: 12px;">
+            AI Engine · Gemini 3.5 Flash Lite
+          </span>
+          <h3 class="type-h3">Optional Gemini API Key (15 RPM · 500 RPD)</h3>
+          <p class="type-caption" style="margin-top: 6px; margin-bottom: 16px;">
+            Paste a Gemini API key for live LLM ATS scoring, or leave blank to use the built-in local ATS rubric scorer.
+          </p>
+          <div class="form-stack" style="gap: 12px;">
+            <input
+              type="password"
+              id="gemini-api-key-input"
+              class="input-control"
+              placeholder="AIza... (Optional — Local ATS fallback active)"
+            />
+            <div class="form-row-2">
+              <select id="gemini-model-select" class="input-control">
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (500 RPD)</option>
+                <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (500 RPD)</option>
+                <option value="gemma-4-31b-it">Gemma 4 31B (14.4K RPD)</option>
+              </select>
+              <button type="button" class="btn btn-secondary" id="save-ai-config-btn">
+                Apply AI Config
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Hiring & AI ATS Screening (Dark Section) -->
+    <section id="hiring" class="section-dark">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-header__copy">
+            <span class="eyebrow-pill eyebrow-pill--dark">Step 1 · Hiring &amp; AI ATS</span>
+            <h2 class="type-display-2">Score CVs. Send top fits to Admin.</h2>
+            <p class="type-body">
+              AI evaluates each CV against your ATS rubric and recommends top candidates. Admin
+              always makes the final approval decision.
+            </p>
+          </div>
+        </div>
+
+        <div class="hiring-layout">
+          <!-- Left: CV Intake Form -->
+          <form class="dark-card" id="cv-intake-form">
+            <h3 class="type-h1" style="font-size: 26px;">Submit Applicant CV</h3>
+            <p class="type-caption" style="margin-top: 6px; margin-bottom: 20px;">
+              Direct website submission or WhatsApp intake.
+            </p>
+
+            <div class="form-stack">
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="app-name">Applicant Name</label>
+                  <input type="text" id="app-name" class="input-control dark-input" placeholder="e.g. Ayesha Khan" required />
+                </div>
+                <div class="form-field">
+                  <label for="app-phone">WhatsApp / Phone</label>
+                  <input type="text" id="app-phone" class="input-control dark-input" placeholder="+92-300-0000000" />
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="app-role">Role Applied</label>
+                  <input type="text" id="app-role" class="input-control dark-input" value="Store & Operations Associate" required />
+                </div>
+                <div class="form-field">
+                  <label for="app-source">Intake Channel</label>
+                  <select id="app-source" class="input-control dark-input">
+                    <option value="WHATSAPP">WhatsApp</option>
+                    <option value="DIRECT_WEB">Direct Website</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="app-cv-file">Upload CV (.txt / .md / .pdf) or Paste Below</label>
+                <input type="file" id="app-cv-file" accept=".txt,.md,.pdf" class="input-control dark-input" />
+              </div>
+
+              <div class="form-field">
+                <label for="app-cv-text">CV Content / Summary</label>
+                <textarea
+                  id="app-cv-text"
+                  class="input-control dark-input"
+                  placeholder="Paste candidate skills, experience, and qualifications..."
+                  required
+                ></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary-dark" id="score-cv-btn">
+                Analyze CV with AI ATS
+              </button>
+            </div>
+          </form>
+
+          <!-- Right: Ranked Applicants Sent to Admin -->
+          <div>
+            <div class="applicant-list" id="applicant-list">
+              <!-- Populated by js/app.js -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: 7-Day Training Portal (Light Section) -->
+    <section id="training" class="section-light">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-header__copy">
+            <span class="eyebrow-pill eyebrow-pill--light">Step 2 · 7-Day Training</span>
+            <h2 class="type-display-2">Complete 7-day courses. Notify Admin.</h2>
+            <p class="type-body">
+              Admin-approved candidates unlock their 7-day training track. Completing all 7 days
+              automatically sends a completion report to the Admin Website.
+            </p>
+          </div>
+        </div>
+
+        <div class="training-grid" id="training-grid">
+          <!-- Populated by js/app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Onboarding & Auto-Registration to Attendance (Soft Gray) -->
+    <section id="onboarding" class="section-soft">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-header__copy">
+            <span class="eyebrow-pill eyebrow-pill--light">Step 3 · Onboarding → Attendance</span>
+            <h2 class="type-display-2">Onboarded staff sync to Attendance.</h2>
+            <p class="type-body">
+              Once Admin gives final onboarding approval, the employee is automatically registered in
+              the Face Attendance website with their Employee ID and Role.
+            </p>
+          </div>
+        </div>
+
+        <div class="onboarding-grid" id="onboarding-grid">
+          <!-- Populated by js/app.js -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container" style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+      <div class="type-small">
+        Karobar People · AI Hiring, 7-Day Training &amp; Onboarding
+      </div>
+      <div class="type-small">
+        Connected to: Admin Website &amp; karobar-attendance
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+</body>
+</html>
