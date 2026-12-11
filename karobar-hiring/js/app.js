@@ -33,7 +33,6 @@
 
     dom.applicantList = document.getElementById('applicant-list');
     dom.trainingGrid = document.getElementById('training-grid');
-    dom.trainingCatalogGrid = document.getElementById('training-catalog-grid');
     dom.onboardingGrid = document.getElementById('onboarding-grid');
     dom.toastStack = document.getElementById('toast-stack');
   }
@@ -249,37 +248,7 @@
 
     renderApplicants();
     renderTraining(trainingList);
-    renderTrainingCatalog();
     renderOnboarded(onboardedList);
-  }
-
-  function renderTrainingCatalog() {
-    if (!dom.trainingCatalogGrid) return;
-    const categories = Object.values(SampleData.ROLE_TRAINING_CATEGORIES || {});
-    dom.trainingCatalogGrid.innerHTML = categories
-      .map(
-        (cat) => `
-        <article class="training-card">
-          <div>
-            <span class="eyebrow-pill eyebrow-pill--light" style="margin-bottom: 8px;">${escapeHtml(cat.category)}</span>
-            <h3 class="type-h3">${cat.modules.length} Video &amp; Quiz Modules</h3>
-          </div>
-          <div>
-            ${cat.modules
-              .map(
-                (mod) => `
-                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--divider-gray);">
-                  <span>🎬 ${escapeHtml(mod.title)}</span>
-                  <span style="color: var(--secondary-text); white-space: nowrap; margin-left: 8px;">${escapeHtml(mod.duration)} · ${escapeHtml(mod.platform)}</span>
-                </div>
-              `
-              )
-              .join('')}
-          </div>
-        </article>
-      `
-      )
-      .join('');
   }
 
   function renderApplicants() {
