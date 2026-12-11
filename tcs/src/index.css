@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Kanit', sans-serif;
+    background-color: #f8f9fa;
+    color: #111827;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background-color: #f8f9fa;
+    color: #111827;
+  }
+}
+
+.heading-gradient {
+  background: linear-gradient(180deg, #991b1b 0%, #d91f26 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.btn-tcs-pill {
+  background: linear-gradient(135deg, #d91f26 0%, #b3151b 100%);
+  color: #ffffff;
+  border-radius: 9999px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.btn-tcs-pill:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(217, 31, 38, 0.28);
+}
+
+.btn-tcs-pill:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-tcs-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.surface-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 28px;
+  box-shadow: 0 4px 20px rgba(17, 24, 39, 0.04);
+}
+
+.surface-red {
+  background: linear-gradient(135deg, #d91f26 0%, #b3151b 100%);
+  color: #ffffff;
+  border-radius: 28px;
+  box-shadow: 0 14px 32px rgba(217, 31, 38, 0.22);
+}

@@ -1,0 +1,427 @@
+[
+  {
+    "id": "pen-gel-rollerball-05",
+    "slug": "neon-smooth-gel-rollerball-05mm",
+    "name": "Smooth Gel Rollerball",
+    "title": "NEON Smooth Gel Rollerball — 0.5mm (Set of 6)",
+    "description": "Quick-drying archival black gel ink paired with an ergonomic matte barrel for effortless, smudge-free note taking.",
+    "price": 14.99,
+    "stock": 47,
+    "category": "Pens",
+    "rating": 4.9,
+    "reviewCount": 142,
+    "images": [
+      "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pens",
+    "featured": true
+  },
+  {
+    "id": "pen-fountain-fine",
+    "slug": "atelier-fine-fountain-pen",
+    "name": "Atelier Fountain Pen",
+    "title": "Atelier Fine-Point Fountain Pen — Midnight",
+    "description": "Balanced anodized aluminum body with an iridium fine nib and included ink converter for crisp, expressive writing.",
+    "price": 38,
+    "stock": 22,
+    "category": "Pens",
+    "rating": 4.8,
+    "reviewCount": 89,
+    "images": [
+      "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pens",
+    "featured": false
+  },
+  {
+    "id": "pen-ballpoint-retractable",
+    "slug": "everyday-click-ballpoint-set",
+    "name": "Everyday Click Ballpoints",
+    "title": "Everyday Click Retractable Ballpoint — 10 Pack",
+    "description": "Low-viscosity blue and black oil-based ink designed for reliable daily signatures, exam sheets, and office logs.",
+    "price": 11.5,
+    "stock": 75,
+    "category": "Pens",
+    "rating": 4.6,
+    "reviewCount": 210,
+    "images": [
+      "https://images.unsplash.com/photo-1568205612837-017257d2310a?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pens",
+    "featured": false
+  },
+  {
+    "id": "pen-technical-fineliner",
+    "slug": "precision-technical-fineliner-set",
+    "name": "Technical Fineliner Set",
+    "title": "Precision Technical Fineliner — 6 Sizes (0.05–0.8mm)",
+    "description": "Waterproof pigment ink liners engineered for architectural drafting, clean margin annotations, and ruler work.",
+    "price": 19.99,
+    "stock": 34,
+    "category": "Pens",
+    "rating": 4.9,
+    "reviewCount": 118,
+    "images": [
+      "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pens",
+    "featured": false
+  },
+  {
+    "id": "pen-brush-calligraphy",
+    "slug": "flex-tip-brush-calligraphy-pen",
+    "name": "Brush Calligraphy Pen",
+    "title": "Flex-Tip Brush Calligraphy Pen — 3 Ink Tones",
+    "description": "Responsive synthetic bristle tip that transitions smoothly from hairline upstrokes to bold downstrokes.",
+    "price": 16.5,
+    "stock": 29,
+    "category": "Pens",
+    "rating": 4.7,
+    "reviewCount": 64,
+    "images": [
+      "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pens",
+    "featured": false
+  },
+  {
+    "id": "pen-brass-executive",
+    "slug": "machined-brass-executive-rollerball",
+    "name": "Brass Executive Rollerball",
+    "title": "Machined Brass Executive Rollerball",
+    "description": "Solid brushed brass barrel with precision threading and a refillable ceramic roller cartridge that ages with character.",
+    "price": 46,
+    "stock": 15,
+    "category": "Pens",
+    "rating": 4.9,
+    "reviewCount": 53,
+    "images": [
+      "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pens",
+    "featured": false
+  },
+  {
+    "id": "pencil-drafting-05",
+    "slug": "pro-drafting-mechanical-pencil-05mm",
+    "name": "Drafting Mechanical Pencil",
+    "title": "Pro Drafting Mechanical Pencil — 0.5mm",
+    "description": "Knurled metal grip, fixed 4mm lead sleeve, and balanced center of gravity built for technical sketching and math.",
+    "price": 18,
+    "stock": 42,
+    "category": "Pencils",
+    "rating": 4.8,
+    "reviewCount": 176,
+    "images": [
+      "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pencils",
+    "featured": true
+  },
+  {
+    "id": "pencil-graphite-12",
+    "slug": "studio-graphite-sketching-12-pack",
+    "name": "Graphite Sketching Set",
+    "title": "Studio Graphite Pencils — 12 Grades (4H to 6B)",
+    "description": "Break-resistant bonded graphite cores milled for smooth tonal shading, portrait studies, and crisp line work.",
+    "price": 15.99,
+    "stock": 37,
+    "category": "Pencils",
+    "rating": 4.8,
+    "reviewCount": 94,
+    "images": [
+      "https://images.unsplash.com/photo-1522111608460-19e7331e00fb?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pencils",
+    "featured": false
+  },
+  {
+    "id": "pencil-cedar-hb-24",
+    "slug": "classic-cedarwood-hb-pencils-24-pack",
+    "name": "Cedarwood HB Pencils",
+    "title": "Classic Cedarwood #2 HB Pencils — 24 Pack",
+    "description": "Pre-sharpened California incense cedar pencils with latex-free pink erasers for classrooms, exams, and studios.",
+    "price": 12.99,
+    "stock": 60,
+    "category": "Pencils",
+    "rating": 4.7,
+    "reviewCount": 131,
+    "images": [
+      "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pencils",
+    "featured": false
+  },
+  {
+    "id": "pencil-colored-36",
+    "slug": "botanical-colored-pencils-36-tin",
+    "name": "Colored Pencils 36 Tin",
+    "title": "Botanical Colored Pencils — 36 Piece Studio Tin",
+    "description": "Richly pigmented wax-oil cores that blend cleanly across textured paper without flaking or brittle breakage.",
+    "price": 29.99,
+    "stock": 26,
+    "category": "Pencils",
+    "rating": 4.9,
+    "reviewCount": 87,
+    "images": [
+      "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pencils",
+    "featured": false
+  },
+  {
+    "id": "pencil-clutch-20",
+    "slug": "heavyweight-2mm-clutch-lead-holder",
+    "name": "2.0mm Clutch Lead Holder",
+    "title": "Heavyweight 2.0mm Clutch Lead Holder + Pointer",
+    "description": "Hexagonal matte barrel with an integrated rotary sharpener cap and 6 HB/2B 2.0mm drafting leads.",
+    "price": 21.5,
+    "stock": 19,
+    "category": "Pencils",
+    "rating": 4.6,
+    "reviewCount": 41,
+    "images": [
+      "https://images.unsplash.com/photo-1522111608460-19e7331e00fb?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "pencils",
+    "featured": false
+  },
+  {
+    "id": "reg-hardcover-300",
+    "slug": "neon-hardcover-ruled-register-300",
+    "name": "Hardcover Ruled Register",
+    "title": "NEON 300-Page Hardcover Ruled Register — A4",
+    "description": "Thread-bound lay-flat register featuring 100gsm acid-free ivory paper, numbered pages, and dual ribbon bookmarks.",
+    "price": 22.99,
+    "stock": 52,
+    "category": "Registers & Notebooks",
+    "rating": 4.9,
+    "reviewCount": 203,
+    "images": [
+      "https://images.unsplash.com/photo-1531346878377-a5be20888e57?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "registers",
+    "featured": true
+  },
+  {
+    "id": "reg-spiral-a4",
+    "slug": "spiral-college-register-a4-200",
+    "name": "Spiral A4 Register",
+    "title": "Spiral A4 College Register — 200 Micro-Perforated Pages",
+    "description": "Double-wire coil binding with durable frosted poly covers and crisp 7mm ruled sheets built for lecture marathons.",
+    "price": 13.5,
+    "stock": 68,
+    "category": "Registers & Notebooks",
+    "rating": 4.7,
+    "reviewCount": 159,
+    "images": [
+      "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "registers",
+    "featured": false
+  },
+  {
+    "id": "reg-dotted-journal",
+    "slug": "minimal-dotted-bullet-journal-a5",
+    "name": "Dotted Bullet Journal",
+    "title": "Minimal Dotted Bullet Journal — A5 (120gsm)",
+    "description": "Bleed-resistant 120gsm paper with subtle 5mm dot grid, elastic closure band, and expandable back pocket.",
+    "price": 19.5,
+    "stock": 45,
+    "category": "Registers & Notebooks",
+    "rating": 4.8,
+    "reviewCount": 112,
+    "images": [
+      "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "registers",
+    "featured": false
+  },
+  {
+    "id": "reg-engineering-grid",
+    "slug": "engineering-quad-grid-pad-a4",
+    "name": "Engineering Grid Pad",
+    "title": "Engineering Quad Grid Pad — A4 Top-Bound (100 Sheets)",
+    "description": "Faint cyan 5mm grid lines that stay out of the way of calculations, schematics, and clean system diagrams.",
+    "price": 12,
+    "stock": 39,
+    "category": "Registers & Notebooks",
+    "rating": 4.7,
+    "reviewCount": 78,
+    "images": [
+      "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "registers",
+    "featured": false
+  },
+  {
+    "id": "reg-field-pocket-3pk",
+    "slug": "pocket-field-notebooks-3-pack",
+    "name": "Pocket Field Notebooks",
+    "title": "Pocket Field Notebooks — 3 Pack (3.5 × 5.5 in)",
+    "description": "Stitched kraft covers with 48 ruled pages each, sized to slip into a jacket pocket or daily backpack sleeve.",
+    "price": 10.99,
+    "stock": 82,
+    "category": "Registers & Notebooks",
+    "rating": 4.6,
+    "reviewCount": 95,
+    "images": [
+      "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "registers",
+    "featured": false
+  },
+  {
+    "id": "reg-executive-ledger",
+    "slug": "leatherette-executive-accounting-register",
+    "name": "Executive Ledger Register",
+    "title": "Leatherette Executive Register — 400 Pages",
+    "description": "Archival ledger-grade ruling with date and folio margins, Smyth-sewn binding, and a smudge-proof matte cover.",
+    "price": 27.99,
+    "stock": 28,
+    "category": "Registers & Notebooks",
+    "rating": 4.9,
+    "reviewCount": 67,
+    "images": [
+      "https://images.unsplash.com/photo-1531346878377-a5be20888e57?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "registers",
+    "featured": false
+  },
+  {
+    "id": "mark-pastel-highlighters",
+    "slug": "pastel-chisel-highlighters-6-pack",
+    "name": "Pastel Highlighters",
+    "title": "Soft-Tone Pastel Chisel Highlighters — 6 Pack",
+    "description": "Gentle, eye-friendly water-based inks that accent textbook passages without bleeding through thin study pages.",
+    "price": 9.99,
+    "stock": 64,
+    "category": "Markers & Highlighters",
+    "rating": 4.8,
+    "reviewCount": 148,
+    "images": [
+      "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "markers",
+    "featured": false
+  },
+  {
+    "id": "mark-dual-art-12",
+    "slug": "dual-tip-studio-art-markers-12",
+    "name": "Dual-Tip Art Markers",
+    "title": "Dual-Tip Studio Art Markers — 12 Pack",
+    "description": "Flexible brush nib on one end and 0.4mm fineliner on the other for hand lettering, diagrams, and color coding.",
+    "price": 24.5,
+    "stock": 31,
+    "category": "Markers & Highlighters",
+    "rating": 4.7,
+    "reviewCount": 82,
+    "images": [
+      "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "markers",
+    "featured": false
+  },
+  {
+    "id": "mark-dry-erase-8",
+    "slug": "low-odor-dry-erase-markers-8-pack",
+    "name": "Dry-Erase Markers",
+    "title": "Low-Odor Dry-Erase Whiteboard Markers — 8 Pack",
+    "description": "High-contrast chisel-tip markers that wipe clean effortlessly from glass boards and melamine whiteboards.",
+    "price": 13.99,
+    "stock": 50,
+    "category": "Markers & Highlighters",
+    "rating": 4.6,
+    "reviewCount": 109,
+    "images": [
+      "https://images.unsplash.com/photo-1568205612837-017257d2310a?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "markers",
+    "featured": false
+  },
+  {
+    "id": "mark-permanent-fine-8",
+    "slug": "permanent-fine-markers-8-pack",
+    "name": "Permanent Fine Markers",
+    "title": "Quick-Dry Permanent Fine Markers — 8 Pack",
+    "description": "Fade-resistant archival ink that bonds cleanly to paper tabs, plastic folders, shipping boxes, and labels.",
+    "price": 12.5,
+    "stock": 57,
+    "category": "Markers & Highlighters",
+    "rating": 4.7,
+    "reviewCount": 73,
+    "images": [
+      "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "markers",
+    "featured": false
+  },
+  {
+    "id": "desk-geometry-kit",
+    "slug": "precision-metal-geometry-set",
+    "name": "Metal Geometry Set",
+    "title": "Precision Metal Compass & Geometry Set (8-Piece)",
+    "description": "Geared aluminum divider compass, 15cm scale, set squares, and protractor housed in a matte snap case.",
+    "price": 23,
+    "stock": 33,
+    "category": "Desk & Geometry",
+    "rating": 4.8,
+    "reviewCount": 91,
+    "images": [
+      "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "neutral",
+    "featured": false
+  },
+  {
+    "id": "desk-aluminum-ruler",
+    "slug": "anodized-aluminum-ruler-30cm",
+    "name": "Aluminum Ruler 30cm",
+    "title": "Anodized Aluminum Architectural Ruler — 30cm",
+    "description": "Laser-etched metric and imperial graduations with a raised finger ridge and non-slip cork backing.",
+    "price": 11,
+    "stock": 49,
+    "category": "Desk & Geometry",
+    "rating": 4.9,
+    "reviewCount": 62,
+    "images": [
+      "https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "neutral",
+    "featured": false
+  },
+  {
+    "id": "desk-eraser-sharpener",
+    "slug": "dust-free-eraser-and-dual-sharpener-kit",
+    "name": "Eraser & Sharpener Kit",
+    "title": "Dust-Free Vinyl & Kneaded Eraser + Brass Sharpener",
+    "description": "Clean-lifting polymer erasers paired with a solid two-hole brass pencil sharpener and spare German steel blades.",
+    "price": 10.5,
+    "stock": 66,
+    "category": "Desk & Geometry",
+    "rating": 4.7,
+    "reviewCount": 58,
+    "images": [
+      "https://images.unsplash.com/photo-1522111608460-19e7331e00fb?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "neutral",
+    "featured": false
+  },
+  {
+    "id": "desk-organizer-notes",
+    "slug": "modular-desk-caddy-and-sticky-notes-bundle",
+    "name": "Desk Caddy & Notes Bundle",
+    "title": "Modular Desk Pen Caddy & Color-Coded Sticky Notes",
+    "description": "Weighted matte desk tray paired with 600 repositionable index tabs and squared sticky note pads.",
+    "price": 26,
+    "stock": 24,
+    "category": "Desk & Geometry",
+    "rating": 4.8,
+    "reviewCount": 47,
+    "images": [
+      "https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?auto=format&fit=crop&w=1200&q=85"
+    ],
+    "accent": "neutral",
+    "featured": false
+  }
+]

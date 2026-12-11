@@ -1,0 +1,102 @@
+[
+  {
+    "id": "review-101",
+    "productId": "pen-gel-rollerball-05",
+    "customerName": "Ayesha Tariq",
+    "rating": 5,
+    "title": "Zero smudging during fast lectures",
+    "body": "The 0.5mm gel ink dries almost instantly even on glossy register paper. Easily my favorite everyday pen pack.",
+    "createdAt": "2026-10-12T10:20:00.000Z",
+    "verified": true
+  },
+  {
+    "id": "review-102",
+    "productId": "pen-gel-rollerball-05",
+    "customerName": "Bilal Siddiqui",
+    "rating": 5,
+    "title": "Consistent flow from start to finish",
+    "body": "No skipping on the first stroke and the matte barrel stays comfortable through three-hour exam sessions.",
+    "createdAt": "2026-09-28T15:10:00.000Z",
+    "verified": true
+  },
+  {
+    "id": "review-103",
+    "productId": "pencil-drafting-05",
+    "customerName": "Zainab Malik",
+    "rating": 5,
+    "title": "Solid weight and crisp click",
+    "body": "The knurled metal grip feels balanced in hand and the 4mm sleeve works effortlessly against a steel ruler.",
+    "createdAt": "2026-10-04T09:45:00.000Z",
+    "verified": true
+  },
+  {
+    "id": "review-104",
+    "productId": "pencil-drafting-05",
+    "customerName": "Hamza Raza",
+    "rating": 4,
+    "title": "Great for circuit diagrams and math",
+    "body": "Very reliable lead advance. Would love a 0.7mm option in the same finish too.",
+    "createdAt": "2026-09-19T18:30:00.000Z",
+    "verified": true
+  },
+  {
+    "id": "review-105",
+    "productId": "reg-hardcover-300",
+    "customerName": "Sana Farooq",
+    "rating": 5,
+    "title": "Lays completely flat on the desk",
+    "body": "100gsm paper handles both fountain pens and pastel highlighters without ghosting through to the other side.",
+    "createdAt": "2026-10-15T12:00:00.000Z",
+    "verified": true
+  },
+  {
+    "id": "review-106",
+    "productId": "reg-hardcover-300",
+    "customerName": "Omar Qureshi",
+    "rating": 5,
+    "title": "Built to last an entire semester",
+    "body": "Used one register for all my algorithms notes. Numbered pages and the twin bookmarks make revising much faster.",
+    "createdAt": "2026-09-22T08:15:00.000Z",
+    "verified": true
+  },
+  {
+    "id": "review-107",
+    "productId": "pen-fountain-fine",
+    "customerName": "Mariam Khan",
+    "rating": 5,
+    "title": "Smooth nib straight out of the box",
+    "body": "The fine nib glides cleanly without scratching, and the included converter made filling with bottled ink simple.",
+    "createdAt": "2026-10-02T14:40:00.000Z",
+    "verified": true
+  },
+  {
+    "id": "review-108",
+    "productId": "reg-spiral-a4",
+    "customerName": "Daniyal Ahmed",
+    "rating": 5,
+    "title": "Sturdy coil that doesn’t snag",
+    "body": "Micro-perforated pages tear out cleanly when submitting assignments, and the cover shrugs off backpack wear.",
+    "createdAt": "2026-09-14T11:25:00.000Z",
+    "verified": true
+  },
+  {
+    "id": "review-109",
+    "productId": "mark-pastel-highlighters",
+    "customerName": "Hira Naveed",
+    "rating": 5,
+    "title": "Gentle colors that stay readable",
+    "body": "Much easier on the eyes than neon yellow when reviewing dense notes late at night.",
+    "createdAt": "2026-10-08T20:05:00.000Z",
+    "verified": true
+  },
+  {
+    "id": "review-110",
+    "productId": "desk-geometry-kit",
+    "customerName": "Usman Javed",
+    "rating": 5,
+    "title": "Accurate compass with zero wobble",
+    "body": "The geared adjustment holds the radius steady while drawing circles, which is rare in student geometry kits.",
+    "createdAt": "2026-09-30T16:50:00.000Z",
+    "verified": true
+  }
+]
