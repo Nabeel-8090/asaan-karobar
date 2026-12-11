@@ -13,8 +13,8 @@
     companyName: 'Karobar SMB',
     defaultGeminiModel: 'gemini-3.5-flash-lite',
     geminiApiKey: env.GEMINI_API_KEY || '',
-    externalAdminApiUrl: env.ADMIN_API_BASE_URL || null,
-    attendanceApiUrl: env.ATTENDANCE_API_BASE_URL || null,
+    externalAdminApiUrl: env.ADMIN_API_BASE_URL || 'https://neon-hackathon.onrender.com/api',
+    attendanceApiUrl: env.ATTENDANCE_API_BASE_URL || 'https://neon-hackathon.onrender.com/api',
     defaultRubric: {
       targetRole: 'Store & Operations Associate',
       requiredSkills: ['inventory', 'customer service', 'pos', 'whatsapp', 'excel', 'urdu', 'cash handling'],

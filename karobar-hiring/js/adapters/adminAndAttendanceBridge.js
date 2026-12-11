@@ -69,17 +69,26 @@
         submittedAt: applicant.submittedAt
       };
       if (this.config.externalAdminApiUrl) {
-        await fetch(`${this.config.externalAdminApiUrl}/candidates`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: applicant.name,
-            phone: applicant.phone,
-            email: applicant.email || 'candidate@neonstore.pk',
-            roleApplied: applicant.roleApplied,
-            cvText: applicant.cvText || applicant.summary || ''
-          })
-        }).catch(() => {});
+        try {
+          const res = await fetch(`${this.config.externalAdminApiUrl}/candidates`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: applicant.name,
+              phone: applicant.phone,
+              email: applicant.email || 'candidate@neonstore.pk',
+              roleApplied: applicant.roleApplied,
+              cvText: applicant.cvText || applicant.summary || ''
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.candidate && data.candidate.id) {
+              applicant.dbId = data.candidate.id;
+              payload.dbId = data.candidate.id;
+            }
+          }
+        } catch (_) {}
       }
       return this._emit('hiring.applicant_scored', payload);
     }
