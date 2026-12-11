@@ -13,22 +13,28 @@
       this.config = config;
     }
 
-    async scoreCv({ applicantName, roleApplied, cvText, rubric, apiKey, model }) {
+    async scoreCv({ applicantName, roleApplied, cvText, rubric, apiKey }) {
       const activeKey = (apiKey || this.config.geminiApiKey || '').trim();
-      const activeModel = model || this.config.defaultGeminiModel || 'gemini-3.5-flash-lite';
+      const modelChain = [
+        this.config.defaultGeminiModel || 'gemini-3.5-flash-lite',
+        'gemini-3.1-flash-lite',
+        'gemma-4-31b-it'
+      ];
 
       if (activeKey) {
-        try {
-          return await this._scoreWithGemini({
-            applicantName,
-            roleApplied,
-            cvText,
-            rubric,
-            apiKey: activeKey,
-            model: activeModel
-          });
-        } catch (err) {
-          console.warn('[AtsScoringService] Gemini API failed, using local fallback:', err);
+        for (const model of modelChain) {
+          try {
+            return await this._scoreWithGemini({
+              applicantName,
+              roleApplied,
+              cvText,
+              rubric,
+              apiKey: activeKey,
+              model
+            });
+          } catch (err) {
+            console.warn(`[AtsScoringService] ${model} failed, trying next model:`, err);
+          }
         }
       }
 
