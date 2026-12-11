@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karobar Hazri — Face Recognition Attendance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <!-- Client-side 128-D face recognition library (gracefully falls back if offline) -->
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js"
+  ></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/adapters/databaseBridge.js"></script>
+  <script defer src="js/data/sampleData.js"></script>
+  <script defer src="js/services/faceRecognitionService.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <!-- Sticky Frosted-Glass Navigation -->
+  <header class="site-nav">
+    <div class="container site-nav__inner">
+      <a href="#top" class="brand-mark" aria-label="Karobar Hazri Home">
+        <svg class="brand-mark__infinity" viewBox="0 0 42 24" fill="none" aria-hidden="true">
+          <path
+            d="M11.2 4C6.1 4 2.5 7.9 2.5 12.2C2.5 16.6 5.9 20 10.6 20C14.7 20 17.7 17.2 21 12.1C24.3 7 27.3 4 31.4 4C36.1 4 39.5 7.4 39.5 11.8C39.5 16.1 35.9 20 30.8 20C26.7 20 23.8 17.3 21 13"
+            stroke="currentColor"
+            stroke-width="3.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span>Karobar Hazri</span>
+        <span class="brand-mark__tag">Face Attendance</span>
+      </a>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="site-nav__links">
+          <li><a href="#terminal">Live Terminal</a></li>
+          <li><a href="#enrollment">Enroll &amp; Roster</a></li>
+          <li><a href="#attendance-feed">Attendance Feed</a></li>
+        </ul>
+      </nav>
+
+      <div class="site-nav__actions">
+        <a href="#enrollment" class="btn btn-secondary">Enroll Employee</a>
+        <a href="#terminal" class="btn btn-primary" id="nav-launch-btn">Start Check-In</a>
+        <button
+          type="button"
+          class="nav-hamburger"
+          id="mobile-menu-toggle"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+    <a href="#terminal" class="mobile-drawer__link">Live Terminal</a>
+    <a href="#enrollment" class="mobile-drawer__link">Enroll &amp; Roster</a>
+    <a href="#attendance-feed" class="mobile-drawer__link">Attendance Feed</a>
+    <a href="#terminal" class="btn btn-primary mobile-drawer__link">Start Check-In</a>
+  </div>
+
+  <main id="top">
+    <!-- Hero Section (Light Gallery Canvas) -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow-pill eyebrow-pill--light">
+            <span class="eyebrow-dot eyebrow-dot--live"></span>
+            Biometric Attendance · Decoupled DB Ready
+          </span>
+          <h1 class="type-display-1">Face-first attendance. Built for modern teams.</h1>
+          <p class="type-body hero-copy__subtitle">
+            Verify employee identity in milliseconds and share name, ID, role, and timestamp directly
+            with your external database module.
+          </p>
+          <div class="hero-actions">
+            <a href="#terminal" class="btn btn-primary" id="hero-start-btn">Open Live Scanner</a>
+            <a href="#enrollment" class="btn btn-secondary">Register New Face</a>
+          </div>
+
+          <div class="hero-stats" aria-label="Session Overview">
+            <div>
+              <div class="stat-item__value" id="stat-enrolled-count">0</div>
+              <div class="stat-item__label">Enrolled Employees</div>
+            </div>
+            <div>
+              <div class="stat-item__value" id="stat-logs-count">0</div>
+              <div class="stat-item__label">Recorded Check-Ins</div>
+            </div>
+            <div>
+              <div class="stat-item__value" id="stat-adapter-mode">Adapter Ready</div>
+              <div class="stat-item__label">External DB Bridge</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Showcase Card with Gradient Overlay -->
+        <div class="hero-showcase" aria-label="Latest Recognized Attendance Preview">
+          <svg class="hero-showcase__mesh" viewBox="0 0 640 480" fill="none" aria-hidden="true">
+            <circle cx="320" cy="210" r="135" stroke="rgba(71,165,250,0.28)" stroke-width="1.5" stroke-dasharray="6 6" />
+            <circle cx="320" cy="210" r="92" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+            <path d="M268 188C280 174 300 174 312 188M328 188C340 174 360 174 372 188" stroke="#47A5FA" stroke-width="2" stroke-linecap="round" />
+            <circle cx="290" cy="194" r="4" fill="#6EE787" />
+            <circle cx="350" cy="194" r="4" fill="#6EE787" />
+            <path d="M320 198V228M298 250C312 262 328 262 342 250" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-linecap="round" />
+            <rect x="200" y="90" width="240" height="240" rx="28" stroke="rgba(71,165,250,0.45)" stroke-width="2" />
+          </svg>
+          <div class="hero-showcase__scrim"></div>
+          <div class="hero-showcase__content">
+            <div class="hero-showcase__badge" id="hero-engine-badge">
+              <span class="eyebrow-dot"></span>
+              <span id="hero-engine-text">Initializing 128-D Face Engine…</span>
+            </div>
+            <h2 class="type-h1" id="hero-latest-name">Ready for Check-In</h2>
+            <div class="hero-showcase__meta" id="hero-latest-meta">
+              <span>Waiting for first employee scan</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Live Face Recognition Terminal (Immersive Dark Section #181A1B) -->
+    <section id="terminal" class="section-dark">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-header__copy">
+            <span class="eyebrow-pill eyebrow-pill--dark">
+              <span class="eyebrow-dot eyebrow-dot--live"></span>
+              Live Recognition Terminal
+            </span>
+            <h2 class="type-display-2">Verify identity in real time.</h2>
+            <p class="type-body">
+              Use your webcam or upload a portrait to match against enrolled profiles and emit a
+              verified attendance payload.
+            </p>
+          </div>
+          <div id="engine-status-chip" class="hud-chip">
+            <span class="eyebrow-dot"></span>
+            <span id="engine-status-label">Loading neural weights…</span>
+          </div>
+        </div>
+
+        <div class="terminal-layout">
+          <!-- Left: Camera & Detection Stage -->
+          <div class="camera-stage">
+            <div class="camera-stage__toolbar">
+              <div class="segmented-pill" role="group" aria-label="Attendance Action Mode">
+                <button
+                  type="button"
+                  class="segmented-pill__btn is-active"
+                  data-action-mode="CHECK_IN"
+                  id="mode-checkin-btn"
+                >
+                  Check In
+                </button>
+                <button
+                  type="button"
+                  class="segmented-pill__btn"
+                  data-action-mode="CHECK_OUT"
+                  id="mode-checkout-btn"
+                >
+                  Check Out
+                </button>
+              </div>
+              <span class="type-caption" id="terminal-location-label">
+                TERM-HQ-BLDG4-01 · Building 4
+              </span>
+            </div>
+
+            <div class="camera-viewport" id="camera-viewport">
+              <video id="scanner-video" autoplay muted playsinline hidden></video>
+              <img id="scanner-photo-preview" class="preview-photo" alt="Uploaded verification frame" hidden />
+              <canvas id="scanner-overlay" class="overlay-canvas"></canvas>
+
+              <div class="camera-viewport__hud">
+                <div class="camera-hud-row">
+                  <span class="hud-chip" id="hud-feed-status">Camera Standby</span>
+                  <span class="hud-chip" id="hud-clock">--:--:--</span>
+                </div>
+                <div class="camera-hud-row">
+                  <span class="hud-chip" id="hud-match-chip">Awaiting face frame</span>
+                </div>
+              </div>
+
+              <div class="camera-viewport__idle" id="camera-idle-state">
+                <div class="camera-viewport__idle-icon" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                </div>
+                <h3 class="type-h3">Start camera or test with a photo</h3>
+                <p class="type-caption" style="margin-top: 8px; margin-bottom: 20px;">
+                  Enroll a face below first for live 128-D recognition, or run an instant demo match on the right.
+                </p>
+                <div class="camera-stage__buttons" style="justify-content: center;">
+                  <button type="button" class="btn btn-primary-dark" id="idle-start-camera-btn">
+                    Enable Webcam
+                  </button>
+                  <button type="button" class="btn btn-secondary-dark" id="idle-upload-photo-btn">
+                    Verify Photo
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="camera-stage__controls">
+              <div class="camera-stage__buttons">
+                <button type="button" class="btn btn-primary-dark" id="toggle-camera-btn">
+                  Start Camera
+                </button>
+                <button type="button" class="btn btn-secondary-dark" id="manual-scan-btn" disabled>
+                  Scan &amp; Log Now
+                </button>
+                <button type="button" class="btn btn-secondary-dark" id="camera-capture-enroll-btn" disabled>
+                  Capture for Enrollment
+                </button>
+                <button type="button" class="btn btn-secondary-dark" id="upload-verify-btn">
+                  Upload Photo
+                </button>
+                <input type="file" id="verify-photo-input" accept="image/*" hidden />
+              </div>
+
+              <label class="toggle-switch">
+                <input type="checkbox" id="auto-detect-toggle" checked />
+                <span>Auto-Log Match</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Right: Live Employee Verification Output Card -->
+          <aside class="verification-panel" aria-live="polite">
+            <div>
+              <div class="status-banner status-banner--idle" id="verification-status-banner">
+                <span id="verification-status-text">Ready to verify employee identity.</span>
+                <span class="type-caption-bold" id="verification-confidence">--</span>
+              </div>
+
+              <div class="verification-identity" style="margin-top: 24px;">
+                <div class="verification-avatar" id="verified-avatar-box">
+                  <span>ID</span>
+                </div>
+                <div>
+                  <h3 class="type-h1" style="font-size: 28px;" id="verified-name">Awaiting Scan</h3>
+                  <p class="type-caption" id="verified-role-summary" style="margin-top: 4px;">
+                    Present face to terminal or trigger a sample check-in
+                  </p>
+                </div>
+              </div>
+
+              <div class="verification-fields" style="margin-top: 24px;">
+                <div>
+                  <div class="field-kv__label">Employee ID</div>
+                  <div class="field-kv__value" id="verified-id">—</div>
+                </div>
+                <div>
+                  <div class="field-kv__label">Role</div>
+                  <div class="field-kv__value" id="verified-role">—</div>
+                </div>
+                <div>
+                  <div class="field-kv__label">Department</div>
+                  <div class="field-kv__value" id="verified-department">—</div>
+                </div>
+                <div>
+                  <div class="field-kv__label">Action Type</div>
+                  <div class="field-kv__value" id="verified-action">—</div>
+                </div>
+                <div>
+                  <div class="field-kv__label">Timestamp</div>
+                  <div class="field-kv__value" id="verified-timestamp">—</div>
+                </div>
+                <div>
+                  <div class="field-kv__label">External DB Queue</div>
+                  <div class="field-kv__value" id="verified-sync">Pending Module</div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Employee Enrollment & Directory (Light Section #FFFFFF) -->
+    <section id="enrollment" class="section-light">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-header__copy">
+            <span class="eyebrow-pill eyebrow-pill--light">Employee Directory</span>
+            <h2 class="type-display-2">Enroll faces once. Recognize everywhere.</h2>
+            <p class="type-body">
+              Register employee metadata and capture a face snapshot. Profiles stay in session memory
+              until wired to your separate database module.
+            </p>
+          </div>
+          <div class="type-caption" id="biometric-count-summary">
+            0 biometric descriptors active in session
+          </div>
+        </div>
+
+        <div class="enrollment-grid">
+          <!-- Enrollment Form Card (Step 1: Capture Picture -> Step 2: Enter Details) -->
+          <form class="surface-card" id="enrollment-form" novalidate>
+            <h3 class="type-h1" style="font-size: 28px;">Register Employee</h3>
+            <p class="type-caption" style="margin-top: 8px;">
+              Step 1: Capture or upload the employee's face photo first, then enter their details.
+            </p>
+
+            <div class="form-stack">
+              <div class="form-field">
+                <label>Step 1 · Captured Face Photo</label>
+                <div class="face-capture-box">
+                  <div class="face-capture-box__preview" id="enroll-face-preview">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1;">
+                    <div class="type-caption-bold" id="enroll-capture-status">
+                      No face snapshot attached
+                    </div>
+                    <div class="type-small" id="enroll-descriptor-status" style="margin-top: 2px;">
+                      Click "Capture for Enrollment" on the camera above, or upload a photo here.
+                    </div>
+                    <div class="face-capture-box__actions">
+                      <button type="button" class="btn btn-secondary" id="enroll-upload-btn">
+                        Upload Photo
+                      </button>
+                      <input type="file" id="enroll-photo-input" accept="image/*" hidden />
+                    </div>
+                  </div>
+                </div>
+                <div class="form-error-text" id="err-emp-face">
+                  Please capture or upload a face photo first.
+                </div>
+              </div>
+
+              <div id="enroll-step-details" class="form-stack" style="margin-top: 0;" hidden>
+                <div class="form-field">
+                  <label for="emp-name">Step 2 · Full Name</label>
+                  <input
+                    type="text"
+                    id="emp-name"
+                    class="input-control"
+                    placeholder="e.g. Jordan Rivera"
+                    required
+                  />
+                  <div class="form-error-text" id="err-emp-name">Please enter the employee's full name.</div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-field">
+                    <label for="emp-id">Employee ID</label>
+                    <input
+                      type="text"
+                      id="emp-id"
+                      class="input-control"
+                      placeholder="e.g. EMP-1204"
+                      required
+                    />
+                    <div class="form-error-text" id="err-emp-id">Valid Employee ID is required.</div>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="emp-department">Department</label>
+                    <input
+                      type="text"
+                      id="emp-department"
+                      class="input-control"
+                      placeholder="e.g. Platform Engineering"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="emp-role">Role / Position</label>
+                  <input
+                    type="text"
+                    id="emp-role"
+                    class="input-control"
+                    placeholder="e.g. Senior Systems Engineer"
+                    required
+                  />
+                  <div class="form-error-text" id="err-emp-role">Please specify the employee's role.</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="enroll-submit-btn">
+                  Save Employee Profile
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- 3-Column Employee Roster Cards -->
+          <div>
+            <div class="employee-grid" id="employee-roster-grid">
+              <!-- Populated dynamically by js/app.js -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Attendance Feed & Shareable Export (Soft Gray #F1F4F7) -->
+    <section id="attendance-feed" class="section-soft">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-header__copy">
+            <span class="eyebrow-pill eyebrow-pill--light">Attendance Ledger</span>
+            <h2 class="type-display-2">Shareable employee records.</h2>
+            <p class="type-body">
+              Every verified face scan captures name, ID, role, department, timestamp, and confidence—ready
+              to export or stream to your database module.
+            </p>
+          </div>
+        </div>
+
+        <div class="feed-controls">
+          <div class="feed-filters">
+            <input
+              type="search"
+              id="feed-search-input"
+              class="input-control"
+              placeholder="Search name, ID, or role…"
+              aria-label="Search attendance logs"
+            />
+            <select id="feed-type-filter" class="input-control" aria-label="Filter by action type">
+              <option value="ALL">All Events</option>
+              <option value="CHECK_IN">Check-In Only</option>
+              <option value="CHECK_OUT">Check-Out Only</option>
+            </select>
+          </div>
+
+          <div class="feed-exports">
+            <button type="button" class="btn btn-secondary" id="export-csv-btn">
+              Export CSV
+            </button>
+            <button type="button" class="btn btn-primary" id="export-json-btn">
+              Export DB JSON
+            </button>
+          </div>
+        </div>
+
+        <div class="attendance-table-card">
+          <div class="table-scroll">
+            <table class="attendance-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Employee ID</th>
+                  <th>Role &amp; Department</th>
+                  <th>Event</th>
+                  <th>Timestamp</th>
+                  <th>Confidence</th>
+                  <th>DB Module Status</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-table-body">
+                <!-- Populated dynamically by js/app.js -->
+              </tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="attendance-empty-state" hidden>
+            No matching attendance events yet. Run a live face scan or simulation above.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: External Database Integration Contract (Near Black #1C1E21) -->
+    <section id="db-integration" class="section-near-black">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-header__copy">
+            <span class="eyebrow-pill eyebrow-pill--dark">External DB Bridge</span>
+            <h2 class="type-display-2">Zero internal database. Built to plug in.</h2>
+            <p class="type-body">
+              All data lives strictly in transient session memory. Connect your separate database
+              module by attaching a transport or pointing to your REST API.
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary-dark" id="copy-payload-btn">
+            Copy Latest Payload
+          </button>
+        </div>
+
+        <div class="adapter-grid">
+          <article class="dark-feature-card">
+            <div class="dark-feature-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+              </svg>
+            </div>
+            <h3 class="type-h3">1. No Local Database</h3>
+            <p class="type-caption" style="margin-top: 8px;">
+              No SQLite, IndexedDB, or server DB is bundled here. Refreshing clears transient memory
+              unless your external DB transport is attached.
+            </p>
+          </article>
+
+          <article class="dark-feature-card">
+            <div class="dark-feature-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </div>
+            <h3 class="type-h3">2. Drop-In Transport Hook</h3>
+            <p class="type-caption" style="margin-top: 8px;">
+              Implement <code>createEmployee</code> and <code>createAttendanceLog</code> via
+              <code>MetaAttendance.databaseBridge.attachTransport()</code>.
+            </p>
+          </article>
+
+          <article class="dark-feature-card">
+            <div class="dark-feature-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+              </svg>
+            </div>
+            <h3 class="type-h3">3. Standard JSON Schema</h3>
+            <p class="type-caption" style="margin-top: 8px;">
+              Every event emits normalized fields: <code>employeeId</code>, <code>name</code>,
+              <code>role</code>, <code>department</code>, <code>eventType</code>, and ISO <code>timestamp</code>.
+            </p>
+          </article>
+        </div>
+
+        <div class="payload-console">
+          <div class="payload-console__bar">
+            <span class="type-caption-bold" style="color: #FFFFFF;">
+              Live External DB Payload Inspector · <span id="inspector-event-name">session.ready</span>
+            </span>
+            <span class="type-small" style="color: #9AA5B1;" id="inspector-mode-tag">
+              Mode: IN_MEMORY_ADAPTER_ONLY
+            </span>
+          </div>
+          <pre class="payload-console__code" id="payload-inspector-json">{}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimal Utility Footer -->
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <div class="type-small">
+        MetaPulse Face Attendance Terminal · Decoupled Frontend Module (No Embedded Database)
+      </div>
+      <div class="site-footer__links">
+        <a href="#terminal">Live Terminal</a>
+        <a href="#enrollment">Enroll Employee</a>
+        <a href="#attendance-feed">Attendance Feed</a>
+        <a href="#db-integration">Integration Contract</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+</body>
+</html>
