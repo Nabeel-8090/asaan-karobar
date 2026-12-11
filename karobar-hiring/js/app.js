@@ -65,6 +65,12 @@
   }
 
   async function processAndScoreApplicant({ applicantId, name, phone, roleApplied, source, cvText }) {
+    showToast(
+      'CV Received',
+      `Incoming CV for ${name} received via API. Starting AI analysis...`,
+      'info'
+    );
+
     const ats = await atsService.scoreCv({
       applicantName: name,
       roleApplied,
@@ -107,6 +113,60 @@
       'success'
     );
     return applicant;
+  }
+
+  function mapBackendCandidate(row) {
+    const stageMap = {
+      HIRING_REVIEW: 'PENDING_ADMIN_APPROVAL',
+      TRAINING: 'APPROVED_FOR_TRAINING',
+      TRAINING_COMPLETE: 'TRAINING_COMPLETED',
+      ONBOARDED: 'ONBOARDED',
+      REJECTED: 'REJECTED'
+    };
+    const status = stageMap[row.stage] || 'PENDING_ADMIN_APPROVAL';
+    const rawProgress = Array.isArray(row.training_progress_json) ? row.training_progress_json : [];
+    const trainingDays = [0, 1, 2, 3, 4, 5, 6].map((idx) => {
+      if (status === 'TRAINING_COMPLETED' || status === 'ONBOARDED') return true;
+      return Boolean(rawProgress[idx]);
+    });
+    const atsScore = Number(row.ai_score || 75);
+    const recommendation = atsScore >= 80 ? 'STRONG_FIT' : atsScore >= 65 ? 'REVIEW' : 'LOW_FIT';
+    const strengths = Array.isArray(row.ai_strengths_json) ? row.ai_strengths_json : [];
+    const gaps = Array.isArray(row.ai_gaps_json) ? row.ai_gaps_json : [];
+
+    return {
+      dbId: row.id,
+      applicantId: `CAND-${row.id}`,
+      name: row.name,
+      phone: row.phone || 'N/A',
+      email: row.email || 'candidate@neonstore.pk',
+      roleApplied: row.role_applied || Config.defaultRubric.targetRole,
+      source: 'NEON_DB',
+      cvText: row.cv_text || '',
+      atsScore,
+      experienceYears: 2,
+      extractedSkills: strengths,
+      matchedSkills: strengths,
+      missingSkills: gaps,
+      strengths,
+      recommendation,
+      summary: row.ai_summary || '',
+      engine: 'Gemini 3.5 + Neon DB',
+      status,
+      trainingDays,
+      employeeId: status === 'ONBOARDED' ? `EMP-${200 + row.id}` : null,
+      submittedAt: row.created_at || new Date().toISOString()
+    };
+  }
+
+  async function loadCandidatesFromBackend() {
+    if (!Config.externalAdminApiUrl) return 0;
+    const rows = await bridge.fetchIncomingCvsFromApi();
+    if (!Array.isArray(rows)) return 0;
+    state.applicants = rows.map(mapBackendCandidate);
+    state.applicants.sort((a, b) => b.atsScore - a.atsScore);
+    renderAll();
+    return state.applicants.length;
   }
 
   function renderAll() {
@@ -275,27 +335,33 @@
 
     dom.syncIncomingCvsBtn.addEventListener('click', async () => {
       try {
-        const incoming = await bridge.fetchIncomingCvsFromApi();
-        if (!incoming || incoming.length === 0) {
-          showToast('No New CVs', 'Configure Teammate API URL or push via receiveCvFromApi().', 'info');
+        Config.externalAdminApiUrl = dom.adminApiUrlInput.value.trim() || Config.externalAdminApiUrl;
+        const count = await loadCandidatesFromBackend();
+        if (!count) {
+          showToast('No Candidates', 'No candidates found in Neon database yet.', 'info');
           return;
         }
-        for (const cv of incoming) {
-          await processAndScoreApplicant(cv);
-        }
+        showToast('Synced with Neon DB', `Loaded ${count} candidates across Hiring, Training & Onboarding.`, 'success');
       } catch (err) {
         showToast('API Sync Error', err.message, 'info');
       }
     });
 
-    dom.applicantList.addEventListener('click', (e) => {
+    dom.applicantList.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-admin-approve]');
       if (!btn) return;
       const cand = state.applicants.find((a) => a.applicantId === btn.dataset.adminApprove);
       if (cand) {
-        cand.status = 'APPROVED_FOR_TRAINING';
-        renderAll();
-        showToast('Approved', `${cand.name} moved to Training.`, 'success');
+        try {
+          if (cand.dbId) {
+            await bridge.approveCandidateForTraining(cand.dbId);
+          }
+          cand.status = 'APPROVED_FOR_TRAINING';
+          renderAll();
+          showToast('Approved', `${cand.name} moved to Training & synced to Neon DB.`, 'success');
+        } catch (err) {
+          showToast('Sync Error', err.message, 'info');
+        }
       }
     });
 
@@ -311,6 +377,8 @@
             cand.status = 'TRAINING_COMPLETED';
             await bridge.notifyAdminTrainingCompleted(cand);
             showToast('Training Completed', `Notified Admin Website for ${cand.name}.`, 'success');
+          } else if (cand.dbId) {
+            await bridge.updateTrainingProgress(cand.dbId, cand.trainingDays).catch(() => {});
           }
           renderAll();
         }
@@ -334,25 +402,41 @@
       if (onboardBtn) {
         const cand = state.applicants.find((a) => a.applicantId === onboardBtn.dataset.onboardFinal);
         if (cand) {
-          cand.status = 'ONBOARDED';
-          cand.employeeId = `EMP-${state.nextEmpNum++}`;
-          await bridge.registerOnboardedStaffInAttendance(cand);
-          renderAll();
-          showToast(
-            'Onboarded & Synced',
-            `${cand.name} (${cand.employeeId}) registered in Karobar Hazri.`,
-            'success'
-          );
+          try {
+            cand.status = 'ONBOARDED';
+            cand.employeeId = cand.employeeId || `EMP-${cand.dbId ? 200 + cand.dbId : state.nextEmpNum++}`;
+            const result = await bridge.registerOnboardedStaffInAttendance(cand);
+            if (result && result.payload && result.payload.employeeId) {
+              cand.employeeId = result.payload.employeeId;
+            }
+            renderAll();
+            showToast(
+              'Onboarded & Synced',
+              `${cand.name} (${cand.employeeId}) registered in Karobar Hazri & Neon DB.`,
+              'success'
+            );
+          } catch (err) {
+            showToast('Onboard Error', err.message, 'info');
+          }
         }
       }
     });
   }
 
-  function bootstrap() {
+  async function bootstrap() {
     cacheDom();
+    if (dom.adminApiUrlInput && Config.externalAdminApiUrl) {
+      dom.adminApiUrlInput.value = Config.externalAdminApiUrl;
+    }
     bindEvents();
     switchTab('hiring');
     renderAll();
+
+    try {
+      await loadCandidatesFromBackend();
+    } catch (err) {
+      console.warn('[KarobarHiring] Initial backend sync skipped:', err.message);
+    }
 
     // Public API hook for incoming CVs from partner module
     global.KarobarHiring.receiveCvFromApi = processAndScoreApplicant;

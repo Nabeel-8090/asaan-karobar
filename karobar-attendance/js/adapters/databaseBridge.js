@@ -84,9 +84,31 @@
         return await this._externalTransport.fetchEmployees();
       }
       if (this.config && this.config.externalApiBaseUrl) {
-        const res = await fetch(`${this.config.externalApiBaseUrl}/employees`);
+        const res = await fetch(`${this.config.externalApiBaseUrl}/staff`);
         if (!res.ok) throw new Error(`External DB HTTP ${res.status}`);
-        return await res.json();
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.staff || []);
+        const prevByCode = new Map(
+          this._sessionEmployees.map((e) => [String(e.employeeId || '').toUpperCase(), e])
+        );
+        const mapped = rows.map((s) => {
+          const code = String(s.employee_code || `EMP-${s.id}`).toUpperCase();
+          const prev = prevByCode.get(code);
+          return {
+            id: s.id,
+            employeeId: code,
+            name: s.name,
+            role: s.role || 'Staff',
+            department: s.department || 'Operations',
+            avatarDataUrl: s.avatar_url || (prev ? prev.avatarDataUrl : '') || '',
+            faceDescriptor: prev ? prev.faceDescriptor : null,
+            hasBiometricDescriptor: Boolean(prev && prev.hasBiometricDescriptor),
+            enrolledAt: s.created_at || new Date().toISOString(),
+            syncStatus: 'SYNCED_TO_EXTERNAL_DB'
+          };
+        });
+        this._sessionEmployees = mapped;
+        return [...mapped];
       }
       return [...this._sessionEmployees];
     }
@@ -117,10 +139,16 @@
         record.syncStatus = 'SYNCED_TO_EXTERNAL_DB';
         this._upsertLocalEmployee(saved || record, existingIdx);
       } else if (this.config && this.config.externalApiBaseUrl) {
-        const res = await fetch(`${this.config.externalApiBaseUrl}/employees`, {
+        const res = await fetch(`${this.config.externalApiBaseUrl}/staff`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record)
+          body: JSON.stringify({
+            employeeCode: record.employeeId,
+            name: record.name,
+            role: record.role,
+            department: record.department,
+            avatarUrl: record.avatarDataUrl
+          })
         });
         if (!res.ok) throw new Error(`External DB HTTP ${res.status}`);
         record.syncStatus = 'SYNCED_TO_EXTERNAL_DB';
@@ -182,7 +210,7 @@
       if (this._externalTransport && typeof this._externalTransport.deleteEmployee === 'function') {
         await this._externalTransport.deleteEmployee(normalized);
       } else if (this.config && this.config.externalApiBaseUrl) {
-        const res = await fetch(`${this.config.externalApiBaseUrl}/employees/${encodeURIComponent(normalized)}`, {
+        const res = await fetch(`${this.config.externalApiBaseUrl}/staff/${encodeURIComponent(normalized)}`, {
           method: 'DELETE'
         });
         if (!res.ok) throw new Error(`External DB HTTP ${res.status}`);
@@ -200,7 +228,39 @@
       if (this.config && this.config.externalApiBaseUrl) {
         const res = await fetch(`${this.config.externalApiBaseUrl}/attendance`);
         if (!res.ok) throw new Error(`External DB HTTP ${res.status}`);
-        return await res.json();
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.attendance || []);
+        const mapped = rows.map((r) => {
+          const ts = r.check_in_time || new Date().toISOString();
+          const dt = new Date(ts);
+          return {
+            eventId: `ATT-${r.id}`,
+            employeeId: r.employee_code || `EMP-${r.staff_id}`,
+            name: r.staff_name,
+            role: r.role || 'Staff',
+            department: r.department || 'Operations',
+            avatarDataUrl: r.avatar_url || '',
+            eventType: String(r.status || '').toLowerCase().includes('out') ? 'CHECK_OUT' : 'CHECK_IN',
+            timestamp: ts,
+            localTimestamp: isNaN(dt.getTime())
+              ? ts
+              : dt.toLocaleString(undefined, {
+                  year: 'numeric',
+                  month: 'short',
+                  day: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit'
+                }),
+            confidence: Number(r.confidence_score || 98.4),
+            method: r.method || 'Face Recognition',
+            terminalId: this.config ? this.config.terminalId : 'TERM-01',
+            terminalLocation: this.config ? this.config.terminalLocation : 'Main Lobby',
+            syncStatus: 'SYNCED_TO_EXTERNAL_DB'
+          };
+        });
+        this._sessionLogs = mapped;
+        return [...mapped];
       }
       return [...this._sessionLogs];
     }
@@ -237,10 +297,16 @@
         await this._externalTransport.createAttendanceLog(record);
         record.syncStatus = 'SYNCED_TO_EXTERNAL_DB';
       } else if (this.config && this.config.externalApiBaseUrl) {
-        const res = await fetch(`${this.config.externalApiBaseUrl}/attendance`, {
+        const res = await fetch(`${this.config.externalApiBaseUrl}/attendance/checkin`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record)
+          body: JSON.stringify({
+            employeeCode: record.employeeId,
+            staffName: record.name,
+            confidenceScore: record.confidence,
+            method: record.method,
+            eventType: record.eventType
+          })
         });
         if (!res.ok) throw new Error(`External DB HTTP ${res.status}`);
         record.syncStatus = 'SYNCED_TO_EXTERNAL_DB';

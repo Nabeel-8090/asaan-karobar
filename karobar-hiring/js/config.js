@@ -13,9 +13,10 @@
   const HiringConfig = {
     companyName: 'Karobar SMB',
     defaultGeminiModel: 'gemini-3.5-flash-lite',
-    geminiApiKey: env.GEMINI_API_KEY || '',
-    externalAdminApiUrl: env.ADMIN_API_BASE_URL || null,
-    attendanceApiUrl: env.ATTENDANCE_API_BASE_URL || null,
+    geminiApiKey: '',
+    // Leave null for in-memory + live payload preview until friend's Admin API is wired
+    externalAdminApiUrl: 'https://neon-hackathon.onrender.com/api',
+    attendanceApiUrl: 'https://neon-hackathon.onrender.com/api',
     defaultRubric: {
       targetRole: 'Store & Operations Associate',
       requiredSkills: ['inventory', 'customer service', 'pos', 'whatsapp', 'excel', 'urdu', 'cash handling'],
