@@ -132,7 +132,12 @@ export default function ShipmentDetailsPage() {
   }
 
   const nextStatus = getNextStatus(shipment.status);
-  const currentIdx = DELIVERY_STATUSES.indexOf(shipment.status);
+  const currentIdx = (DELIVERY_STATUSES as readonly DeliveryStatus[]).indexOf(shipment.status);
+  const isTerminalOrException =
+    shipment.status === 'Cancelled'
+    || shipment.status === 'Return Requested'
+    || shipment.status === 'Returned'
+    || shipment.status === 'Delivered';
 
   return (
     <div className="space-y-8">
@@ -224,7 +229,7 @@ export default function ShipmentDetailsPage() {
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value as DeliveryStatus)}
-                disabled={shipment.status === 'Delivered'}
+                disabled={isTerminalOrException}
                 className="w-full rounded-full border border-gray-300 bg-white px-4 py-2.5 text-sm text-[#111827] focus:border-[#D91F26] focus:outline-none disabled:opacity-50"
               >
                 {DELIVERY_STATUSES.map((statusOption, idx) => (
@@ -247,7 +252,7 @@ export default function ShipmentDetailsPage() {
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                disabled={shipment.status === 'Delivered'}
+                disabled={shipment.status === 'Cancelled' || shipment.status === 'Returned' || shipment.status === 'Delivered'}
                 placeholder="e.g., Loaded onto Karachi–Lahore express fleet"
                 className="w-full rounded-full border border-gray-300 bg-white px-4 py-2.5 text-sm text-[#111827] placeholder-gray-400 focus:border-[#D91F26] focus:outline-none disabled:opacity-50"
               />
@@ -255,7 +260,16 @@ export default function ShipmentDetailsPage() {
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            {nextStatus ? (
+            {shipment.status === 'Cancelled' ? (
+              <p className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-800">
+                Shipment cancelled before dispatch{shipment.cancellationReason ? ` — ${shipment.cancellationReason}` : ''}.
+              </p>
+            ) : shipment.status === 'Returned' ? (
+              <p className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700">
+                <CheckCircle2 className="h-4 w-4" />
+                Return completed — parcel received at TCS hub and refund authorized.
+              </p>
+            ) : nextStatus ? (
               <>
                 <button
                   type="button"
@@ -264,18 +278,24 @@ export default function ShipmentDetailsPage() {
                   className="btn-tcs-pill inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold"
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  {submitting ? 'Syncing Status…' : `Advance to ${nextStatus}`}
+                  {submitting
+                    ? 'Syncing Status…'
+                    : nextStatus === 'Returned'
+                      ? 'Mark Returned (Authorize Refund)'
+                      : `Advance to ${nextStatus}`}
                 </button>
-                {selectedStatus !== nextStatus && selectedStatus !== shipment.status && (
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => void applyStatusUpdate(selectedStatus)}
-                    className="rounded-full border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-[#111827] hover:border-[#D91F26]/50 hover:text-[#D91F26]"
-                  >
-                    Set to {selectedStatus}
-                  </button>
-                )}
+                {shipment.status !== 'Return Requested'
+                  && selectedStatus !== nextStatus
+                  && selectedStatus !== shipment.status && (
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void applyStatusUpdate(selectedStatus)}
+                      className="rounded-full border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-[#111827] hover:border-[#D91F26]/50 hover:text-[#D91F26]"
+                    >
+                      Set to {selectedStatus}
+                    </button>
+                  )}
               </>
             ) : (
               <p className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800">

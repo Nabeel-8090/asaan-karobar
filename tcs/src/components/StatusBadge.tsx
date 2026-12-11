@@ -1,4 +1,13 @@
-import { AlertTriangle, CheckCircle2, Clock, PackageCheck, Send, Truck } from 'lucide-react';
+import {
+  AlertTriangle,
+  Ban,
+  CheckCircle2,
+  Clock,
+  PackageCheck,
+  RotateCcw,
+  Send,
+  Truck,
+} from 'lucide-react';
 import type { DeliveryStatus, Shipment } from '../types';
 
 const STATUS_STYLES: Record<
@@ -25,6 +34,21 @@ const STATUS_STYLES: Record<
     dot: 'bg-emerald-500',
     icon: PackageCheck,
   },
+  Cancelled: {
+    badge: 'border-rose-200 bg-rose-50 text-rose-800',
+    dot: 'bg-rose-500',
+    icon: Ban,
+  },
+  'Return Requested': {
+    badge: 'border-orange-200 bg-orange-50 text-orange-800',
+    dot: 'bg-orange-500',
+    icon: RotateCcw,
+  },
+  Returned: {
+    badge: 'border-slate-300 bg-slate-100 text-slate-700',
+    dot: 'bg-slate-500',
+    icon: RotateCcw,
+  },
 };
 
 export function StatusBadge({
@@ -33,7 +57,7 @@ export function StatusBadge({
   status: DeliveryStatus;
   lightSurface?: boolean;
 }) {
-  const style = STATUS_STYLES[status];
+  const style = STATUS_STYLES[status] || STATUS_STYLES.Pending;
   const Icon = style.icon;
 
   return (

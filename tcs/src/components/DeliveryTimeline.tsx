@@ -1,10 +1,10 @@
 import { motion } from 'framer-motion';
-import { Check, Clock, PackageCheck, Send, Truck } from 'lucide-react';
+import { Ban, Check, Clock, PackageCheck, RotateCcw, Send, Truck } from 'lucide-react';
 import { formatDateTime } from '../api';
 import { DELIVERY_STATUSES, type DeliveryStatus, type TimelineEvent } from '../types';
 
 const STAGE_META: Record<
-  DeliveryStatus,
+  'Pending' | 'Dispatched' | 'In Transit' | 'Delivered',
   { step: number; subtitle: string; icon: typeof Clock }
 > = {
   Pending: {
@@ -36,16 +36,70 @@ export default function DeliveryTimeline({
   currentStatus: DeliveryStatus;
   timeline: TimelineEvent[];
 }) {
-  const currentIndex = DELIVERY_STATUSES.indexOf(currentStatus);
+  const isException =
+    currentStatus === 'Cancelled'
+    || currentStatus === 'Return Requested'
+    || currentStatus === 'Returned';
+
+  const latestExceptionEvent = isException
+    ? [...timeline].reverse().find((item) => item.status === currentStatus)
+    : null;
+
+  const standardIndex = isException
+    ? currentStatus === 'Cancelled'
+      ? 0
+      : 3
+    : DELIVERY_STATUSES.indexOf(currentStatus);
 
   return (
     <div className="space-y-4">
+      {isException && (
+        <div
+          className={`flex flex-col gap-3 rounded-[24px] border p-5 sm:flex-row sm:items-center sm:justify-between ${
+            currentStatus === 'Cancelled'
+              ? 'border-rose-300 bg-rose-50'
+              : currentStatus === 'Return Requested'
+                ? 'border-orange-300 bg-orange-50'
+                : 'border-slate-300 bg-slate-100'
+          }`}
+        >
+          <div className="flex items-start gap-4">
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
+                currentStatus === 'Cancelled'
+                  ? 'bg-rose-600 text-white'
+                  : currentStatus === 'Return Requested'
+                    ? 'bg-orange-600 text-white'
+                    : 'bg-slate-700 text-white'
+              }`}
+            >
+              {currentStatus === 'Cancelled' ? (
+                <Ban className="h-5 w-5" />
+              ) : (
+                <RotateCcw className="h-5 w-5" />
+              )}
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-[#111827]">{currentStatus}</h3>
+              <p className="text-sm text-gray-700">
+                {latestExceptionEvent?.note || `Shipment marked as ${currentStatus}.`}
+              </p>
+            </div>
+          </div>
+          {latestExceptionEvent && (
+            <p className="text-sm font-medium text-gray-700">
+              {formatDateTime(latestExceptionEvent.timestamp)}
+            </p>
+          )}
+        </div>
+      )}
+
       {DELIVERY_STATUSES.map((stage, idx) => {
-        const meta = STAGE_META[stage];
+        const meta = STAGE_META[stage as keyof typeof STAGE_META];
         const Icon = meta.icon;
         const event = [...timeline].reverse().find((item) => item.status === stage);
-        const isCompleted = idx <= currentIndex;
-        const isCurrent = idx === currentIndex;
+        const isCompleted = Boolean(event) || (!isException && idx <= standardIndex);
+        const isCurrent = !isException && idx === standardIndex;
 
         return (
           <motion.div

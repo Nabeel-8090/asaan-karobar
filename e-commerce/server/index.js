@@ -1,8 +1,16 @@
+import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { createMarketingScheduler } from './marketingScheduler.js';
+import {
+  getPresignedImageUrl,
+  hydrateProductImages,
+  hydrateProductsImages,
+  isS3Configured,
+} from './s3.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dataDirectory = process.env.DATA_DIRECTORY || path.join(here, 'data');
@@ -18,8 +26,60 @@ const DEFAULT_TCS_DEV_SECRET = 'neon-tcs-shared-secret-2026';
 const tcsSharedSecret = process.env.TCS_SHARED_SECRET || DEFAULT_TCS_DEV_SECRET;
 const ecommerceWebhookUrl =
   process.env.ECOMMERCE_WEBHOOK_URL || `http://localhost:${port}/api/webhooks/tcs`;
-const ALLOWED_DELIVERY_STATUSES = ['Pending', 'Dispatched', 'In Transit', 'Delivered'];
+const marketingScheduler = createMarketingScheduler({ dataDirectory, readData });
+const ALLOWED_DELIVERY_STATUSES = [
+  'Pending',
+  'Dispatched',
+  'In Transit',
+  'Delivered',
+  'Cancelled',
+  'Return Requested',
+  'Returned',
+];
 const orderStreamClients = new Map();
+
+function restoreOrderStockOnce(order) {
+  if (!order || order.stockRestored) return false;
+  const products = readData('products');
+  let changed = false;
+  for (const item of order.items || []) {
+    const product = products.find((entry) => entry.id === item.productId);
+    if (product) {
+      product.stock += Number(item.quantity) || 0;
+      changed = true;
+    }
+  }
+  if (changed) writeData('products', products);
+  return true;
+}
+
+async function notifyTcsOrderAction(trackingId, actionPath, payload) {
+  if (!trackingId) return { notified: false, error: 'No tracking ID assigned.' };
+  try {
+    const response = await fetch(
+      `${tcsApiUrl}/api/shipments/${encodeURIComponent(trackingId)}/${actionPath}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': tcsSharedSecret,
+        },
+        body: JSON.stringify(payload || {}),
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { notified: false, error: data.error || `TCS API HTTP ${response.status}` };
+    }
+    return { notified: true, shipment: data.shipment };
+  } catch (error) {
+    return {
+      notified: false,
+      error: error instanceof Error ? error.message : 'Unable to notify TCS Courier.',
+    };
+  }
+}
 
 function broadcastOrderUpdate(order) {
   if (!order || !order.id) return;
@@ -82,7 +142,7 @@ function normalizeCustomer(customer) {
   return { name, email, phone, address };
 }
 
-function createOrder(payload, channel) {
+async function createOrder(payload, channel) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new ApiError(400, 'Order details are required.');
   }
@@ -114,10 +174,14 @@ function createOrder(payload, channel) {
     if (product.stock < quantity) {
       throw new ApiError(409, `Only ${product.stock} of "${product.name}" are currently in stock.`);
     }
+    const itemImage =
+      isS3Configured() && product.s3Key
+        ? (await getPresignedImageUrl(product.s3Key)) || product.images[0]
+        : product.images[0];
     items.push({
       productId: product.id,
       name: product.title,
-      image: product.images[0],
+      image: itemImage,
       unitPrice: product.price,
       quantity,
       lineTotal: Number((product.price * quantity).toFixed(2)),
@@ -137,7 +201,7 @@ function createOrder(payload, channel) {
     customer,
     items,
     total,
-    currency: 'USD',
+    currency: 'PKR',
     paymentMethod,
     paymentStatus: 'simulated_success',
     orderStatus: 'received',
@@ -284,36 +348,71 @@ function requireAssistantKey(req, res, next) {
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 
-app.get('/api/products', (req, res) => {
-  const { q = '', category = '', sort = 'featured' } = req.query;
-  const search = String(q).trim().toLowerCase();
-  const selectedCategory = String(category).trim().toLowerCase();
-  const products = readData('products').filter((product) => {
-    const matchesSearch = !search
-      || `${product.name} ${product.title} ${product.description} ${product.category}`
-        .toLowerCase().includes(search);
-    const matchesCategory = !selectedCategory
-      || product.category.toLowerCase() === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+app.get('/api/products', async (req, res, next) => {
+  try {
+    const { q = '', category = '', sort = 'featured' } = req.query;
+    const search = String(q).trim().toLowerCase();
+    const selectedCategory = String(category).trim().toLowerCase();
+    const products = readData('products').filter((product) => {
+      const matchesSearch = !search
+        || `${product.name} ${product.title} ${product.description} ${product.category}`
+          .toLowerCase().includes(search);
+      const matchesCategory = !selectedCategory
+        || product.category.toLowerCase() === selectedCategory;
+      return matchesSearch && matchesCategory;
+    });
 
-  const sorters = {
-    featured: (a, b) => Number(b.featured) - Number(a.featured) || a.title.localeCompare(b.title),
-    'price-asc': (a, b) => a.price - b.price,
-    'price-desc': (a, b) => b.price - a.price,
-    rating: (a, b) => b.rating - a.rating,
-    name: (a, b) => a.title.localeCompare(b.title),
-  };
-  products.sort(sorters[String(sort)] || sorters.featured);
-  res.json({ products, total: products.length });
+    const sorters = {
+      featured: (a, b) => Number(b.featured) - Number(a.featured) || a.title.localeCompare(b.title),
+      'price-asc': (a, b) => a.price - b.price,
+      'price-desc': (a, b) => b.price - a.price,
+      rating: (a, b) => b.rating - a.rating,
+      name: (a, b) => a.title.localeCompare(b.title),
+    };
+    products.sort(sorters[String(sort)] || sorters.featured);
+
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+    const total = products.length;
+    if (!hasPagination) {
+      const hydrated = await hydrateProductsImages(products);
+      return res.json({
+        products: hydrated,
+        total,
+        page: 1,
+        limit: total,
+        totalPages: 1,
+      });
+    }
+
+    const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit || '12'), 10) || 12));
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const requestedPage = Math.max(1, Number.parseInt(String(req.query.page || '1'), 10) || 1);
+    const page = Math.min(requestedPage, totalPages);
+    const paginated = products.slice((page - 1) * limit, page * limit);
+    const hydratedPage = await hydrateProductsImages(paginated);
+    return res.json({
+      products: hydratedPage,
+      total,
+      page,
+      limit,
+      totalPages,
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
-app.get('/api/products/:slug', (req, res) => {
-  const product = readData('products').find((entry) => entry.slug === req.params.slug);
-  if (!product) {
-    return res.status(404).json({ error: 'Product not found.' });
+app.get('/api/products/:slug', async (req, res, next) => {
+  try {
+    const product = readData('products').find((entry) => entry.slug === req.params.slug);
+    if (!product) {
+      return res.status(404).json({ error: 'Product not found.' });
+    }
+    const hydrated = await hydrateProductImages(product);
+    return res.json({ product: hydrated });
+  } catch (error) {
+    next(error);
   }
-  res.json({ product });
 });
 
 app.get('/api/products/:id/reviews', (req, res) => {
@@ -364,7 +463,7 @@ app.post('/api/products/:id/reviews', (req, res, next) => {
 
 app.post('/api/orders', async (req, res, next) => {
   try {
-    const order = createOrder(req.body, 'web');
+    const order = await createOrder(req.body, 'web');
     const syncedOrder = await syncOrderToTcs(order);
     res.status(201).json({ order: sanitizeOrderForClient(syncedOrder) });
   } catch (error) {
@@ -374,7 +473,7 @@ app.post('/api/orders', async (req, res, next) => {
 
 app.post('/api/integrations/orders', requireAssistantKey, async (req, res, next) => {
   try {
-    const order = createOrder(req.body, 'whatsapp-assistant');
+    const order = await createOrder(req.body, 'whatsapp-assistant');
     const syncedOrder = await syncOrderToTcs(order);
     res.status(201).json({ order: sanitizeOrderForClient(syncedOrder) });
   } catch (error) {
@@ -465,6 +564,238 @@ app.post('/api/orders/:id/retry-shipment', async (req, res, next) => {
   }
 });
 
+app.post('/api/orders/:id/cancel', async (req, res, next) => {
+  try {
+    const orderId = String(req.params.id || '').trim().toLowerCase();
+    const orders = readData('orders');
+    const idx = orders.findIndex((entry) => entry.id.toLowerCase() === orderId);
+    if (idx === -1) {
+      throw new ApiError(404, 'Order not found.');
+    }
+
+    const order = orders[idx];
+    if (order.orderStatus === 'Cancelled') {
+      return res.json({ order: sanitizeOrderForClient(order), tcsNotified: true });
+    }
+
+    if (order.orderStatus !== 'received' && order.orderStatus !== 'Pending') {
+      throw new ApiError(
+        409,
+        `Order cannot be cancelled once it is "${order.shipmentStatus || order.orderStatus}". Request a return after delivery instead.`,
+      );
+    }
+
+    const reasonInput = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (reasonInput.length > 300) {
+      throw new ApiError(400, 'Cancellation reason must be 300 characters or fewer.');
+    }
+    const reason = reasonInput || 'Cancelled by customer before dispatch';
+    const now = new Date().toISOString();
+
+    const restoredNow = restoreOrderStockOnce(order);
+    const tcsResult = await notifyTcsOrderAction(order.trackingId, 'cancel', { reason });
+
+    const freshOrders = readData('orders');
+    const freshIdx = freshOrders.findIndex((entry) => entry.id === order.id);
+    if (freshIdx === -1) throw new ApiError(404, 'Order not found.');
+    const current = freshOrders[freshIdx];
+
+    const history = Array.isArray(current.trackingHistory) ? current.trackingHistory : [];
+    const updatedOrder = {
+      ...current,
+      orderStatus: 'Cancelled',
+      shipmentStatus: 'Cancelled',
+      paymentStatus: 'refunded',
+      stockRestored: current.stockRestored || restoredNow,
+      cancellation: {
+        cancelledAt: now,
+        reason,
+        initiatedBy: 'customer',
+      },
+      refund: current.refund || {
+        id: `REF-${new Date().getUTCFullYear()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+        status: 'Refunded',
+        amount: current.total,
+        currency: current.currency || 'PKR',
+        method: current.paymentMethod || 'Simulated Card',
+        reason,
+        requestedAt: now,
+        processedAt: now,
+      },
+      trackingHistory: [
+        ...history,
+        {
+          eventId: `evt-${crypto.randomUUID()}`,
+          status: 'Cancelled',
+          timestamp: now,
+          note: `Order cancelled (${reason}). Full refund issued.`,
+        },
+      ],
+      updatedAt: now,
+    };
+
+    freshOrders[freshIdx] = updatedOrder;
+    writeData('orders', freshOrders);
+    broadcastOrderUpdate(updatedOrder);
+
+    return res.json({
+      order: sanitizeOrderForClient(updatedOrder),
+      tcsNotified: tcsResult.notified,
+      tcsError: tcsResult.notified ? null : tcsResult.error,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post('/api/orders/:id/return', async (req, res, next) => {
+  try {
+    const orderId = String(req.params.id || '').trim().toLowerCase();
+    const orders = readData('orders');
+    const idx = orders.findIndex((entry) => entry.id.toLowerCase() === orderId);
+    if (idx === -1) {
+      throw new ApiError(404, 'Order not found.');
+    }
+
+    const order = orders[idx];
+    if (order.orderStatus === 'Return Requested') {
+      return res.json({ order: sanitizeOrderForClient(order), tcsNotified: true });
+    }
+    if (order.shipmentStatus !== 'Delivered' && order.orderStatus !== 'Delivered') {
+      throw new ApiError(
+        409,
+        `Return requests are only available for delivered orders (current status: "${order.shipmentStatus || order.orderStatus}").`,
+      );
+    }
+
+    const reason = cleanText(req.body?.reason, 'Return reason', 200);
+    const notes = typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 400) : '';
+    const now = new Date().toISOString();
+
+    const tcsResult = await notifyTcsOrderAction(order.trackingId, 'return', { reason, notes });
+
+    const freshOrders = readData('orders');
+    const freshIdx = freshOrders.findIndex((entry) => entry.id === order.id);
+    if (freshIdx === -1) throw new ApiError(404, 'Order not found.');
+    const current = freshOrders[freshIdx];
+
+    const history = Array.isArray(current.trackingHistory) ? current.trackingHistory : [];
+    const updatedOrder = {
+      ...current,
+      orderStatus: 'Return Requested',
+      shipmentStatus: 'Return Requested',
+      returnRequest: {
+        id: `RET-${new Date().getUTCFullYear()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+        status: 'Return Requested',
+        reason,
+        notes,
+        requestedAt: now,
+        completedAt: null,
+      },
+      refund: {
+        id: `REF-${new Date().getUTCFullYear()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+        status: 'Pending Return Pickup',
+        amount: current.total,
+        currency: current.currency || 'PKR',
+        method: current.paymentMethod || 'Simulated Card',
+        reason,
+        requestedAt: now,
+        processedAt: null,
+      },
+      trackingHistory: [
+        ...history,
+        {
+          eventId: `evt-${crypto.randomUUID()}`,
+          status: 'Return Requested',
+          timestamp: now,
+          note: `Return requested: ${reason}${notes ? ` (${notes})` : ''}`,
+        },
+      ],
+      updatedAt: now,
+    };
+
+    freshOrders[freshIdx] = updatedOrder;
+    writeData('orders', freshOrders);
+    broadcastOrderUpdate(updatedOrder);
+
+    return res.json({
+      order: sanitizeOrderForClient(updatedOrder),
+      tcsNotified: tcsResult.notified,
+      tcsError: tcsResult.notified ? null : tcsResult.error,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post('/api/orders/:id/refund', (req, res, next) => {
+  try {
+    const orderId = String(req.params.id || '').trim().toLowerCase();
+    const orders = readData('orders');
+    const idx = orders.findIndex((entry) => entry.id.toLowerCase() === orderId);
+    if (idx === -1) {
+      throw new ApiError(404, 'Order not found.');
+    }
+
+    const order = orders[idx];
+    if (order.orderStatus === 'Refunded') {
+      return res.json({ order: sanitizeOrderForClient(order) });
+    }
+    if (order.orderStatus !== 'Return Requested') {
+      throw new ApiError(
+        409,
+        `Refund can only be processed after a return is requested (current status: "${order.orderStatus}").`,
+      );
+    }
+
+    const now = new Date().toISOString();
+    const restoredNow = restoreOrderStockOnce(order);
+    const history = Array.isArray(order.trackingHistory) ? order.trackingHistory : [];
+
+    const updatedOrder = {
+      ...order,
+      orderStatus: 'Refunded',
+      shipmentStatus: 'Returned',
+      paymentStatus: 'refunded',
+      stockRestored: order.stockRestored || restoredNow,
+      returnRequest: {
+        ...(order.returnRequest || {}),
+        status: 'Completed',
+        completedAt: now,
+      },
+      refund: {
+        ...(order.refund || {
+          id: `REF-${new Date().getUTCFullYear()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+          amount: order.total,
+          currency: order.currency || 'PKR',
+          method: order.paymentMethod || 'Simulated Card',
+          reason: order.returnRequest?.reason || 'Returned by customer',
+          requestedAt: now,
+        }),
+        status: 'Refunded',
+        processedAt: now,
+      },
+      trackingHistory: [
+        ...history,
+        {
+          eventId: `evt-${crypto.randomUUID()}`,
+          status: 'Returned',
+          timestamp: now,
+          note: 'Returned item verified; full refund issued.',
+        },
+      ],
+      updatedAt: now,
+    };
+
+    orders[idx] = updatedOrder;
+    writeData('orders', orders);
+    broadcastOrderUpdate(updatedOrder);
+    return res.json({ order: sanitizeOrderForClient(updatedOrder) });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.post('/api/webhooks/tcs', requireTcsWebhookSecret, (req, res, next) => {
   try {
     const body = req.body;
@@ -531,12 +862,58 @@ app.post('/api/webhooks/tcs', requireTcsWebhookSecret, (req, res, next) => {
       ];
     }
 
+    let nextOrderStatus = status;
+    let nextPaymentStatus = order.paymentStatus;
+    let nextStockRestored = Boolean(order.stockRestored);
+    let nextReturnRequest = order.returnRequest;
+    let nextRefund = order.refund;
+
+    if (status === 'Returned') {
+      nextOrderStatus = 'Refunded';
+      nextPaymentStatus = 'refunded';
+      if (restoreOrderStockOnce(order)) nextStockRestored = true;
+      nextReturnRequest = {
+        ...(order.returnRequest || {}),
+        status: 'Completed',
+        completedAt: updatedAt,
+      };
+      nextRefund = {
+        ...(order.refund || {
+          id: `REF-${new Date().getUTCFullYear()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+          amount: order.total,
+          currency: order.currency || 'PKR',
+          method: order.paymentMethod || 'Simulated Card',
+          reason: order.returnRequest?.reason || 'Returned via TCS Courier',
+          requestedAt: updatedAt,
+        }),
+        status: 'Refunded',
+        processedAt: updatedAt,
+      };
+    } else if (status === 'Cancelled') {
+      nextPaymentStatus = 'refunded';
+      if (restoreOrderStockOnce(order)) nextStockRestored = true;
+      nextRefund = order.refund || {
+        id: `REF-${new Date().getUTCFullYear()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+        status: 'Refunded',
+        amount: order.total,
+        currency: order.currency || 'PKR',
+        method: order.paymentMethod || 'Simulated Card',
+        reason: note || 'Shipment cancelled',
+        requestedAt: updatedAt,
+        processedAt: updatedAt,
+      };
+    }
+
     const updatedOrder = {
       ...order,
       courier: 'TCS',
       trackingId,
-      orderStatus: status,
+      orderStatus: nextOrderStatus,
       shipmentStatus: status,
+      paymentStatus: nextPaymentStatus,
+      stockRestored: nextStockRestored,
+      ...(nextReturnRequest ? { returnRequest: nextReturnRequest } : {}),
+      ...(nextRefund ? { refund: nextRefund } : {}),
       shipmentSyncStatus: 'synced',
       shipmentSyncError: null,
       trackingHistory,
@@ -555,6 +932,23 @@ app.post('/api/webhooks/tcs', requireTcsWebhookSecret, (req, res, next) => {
   } catch (error) {
     return next(error);
   }
+});
+
+app.get('/api/marketing/top-products', (_req, res) => {
+  res.json(marketingScheduler.getStatus());
+});
+
+app.post('/api/marketing/run-now', async (req, res) => {
+  const supplied = req.get('x-api-key') || '';
+  if (!timingSafeMatch(marketingScheduler.karobarApiKey, supplied)) {
+    return res.status(401).json({ error: 'Unauthorized: valid x-api-key header is required.' });
+  }
+  const force = Boolean(req.body?.force);
+  const result = await marketingScheduler.runMarketingCycle({ triggerSource: 'manual', force });
+  if (result.status === 'failed') {
+    return res.status(result.statusCode || 502).json(result);
+  }
+  return res.json(result);
 });
 
 const frontendDirectory = path.resolve(here, '..', 'dist');
@@ -581,5 +975,6 @@ app.listen(port, () => {
   if (!process.env.TCS_SHARED_SECRET) {
     console.warn('[Store] Warning: TCS_SHARED_SECRET is not set; using default development shared secret.');
   }
+  marketingScheduler.start();
   console.log(`Store API listening on http://localhost:${port}`);
 });

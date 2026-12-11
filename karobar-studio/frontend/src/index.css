@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Montserrat', 'Inter', Helvetica, Arial, sans-serif;
+    background-color: #f8fafc;
+    color: #1c2b33;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background-color: #f8fafc;
+    color: #1c2b33;
+  }
+}
+
+.studio-card {
+  background-color: #ffffff;
+  border: 1px solid #dee3e9;
+  border-radius: 16px;
+}
+
+.btn-pill-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 16px;
+  border-radius: 9999px;
+  background-color: #0064e0;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.btn-pill-primary:hover:not(:disabled) {
+  background-color: #0143b5;
+}
+
+.btn-pill-primary:disabled {
+  background-color: #dee3e9;
+  color: #8595a4;
+  cursor: not-allowed;
+}
+
+.btn-pill-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 1px solid #cbd2d9;
+  background-color: #ffffff;
+  color: #1c2b33;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-pill-secondary:hover:not(:disabled) {
+  background-color: #f1f4f7;
+  border-color: #909396;
+}
+
+.btn-pill-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

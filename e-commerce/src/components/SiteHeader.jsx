@@ -29,16 +29,16 @@ export default function SiteHeader() {
         >
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
-        <Link className="wordmark" to="/" aria-label="NEON E-Commerce home">
+        <Link className="wordmark" to="/" aria-label="NEON Store home">
           <NeonLogo size={26} />
-          <span>NEON E-Commerce</span>
+          <span>NEON Store</span>
         </Link>
         <nav className={`main-nav${menuOpen ? ' nav-open' : ''}`} aria-label="Main navigation">
           <NavLink to="/shop" onClick={() => setMenuOpen(false)}>Shop all</NavLink>
-          <NavLink to="/shop?category=Pens" onClick={() => setMenuOpen(false)}>Pens</NavLink>
-          <NavLink to="/shop?category=Pencils" onClick={() => setMenuOpen(false)}>Pencils</NavLink>
-          <NavLink to="/shop?category=Registers%20%26%20Notebooks" onClick={() => setMenuOpen(false)}>Registers</NavLink>
-          <NavLink to="/shop?category=Desk%20%26%20Geometry" onClick={() => setMenuOpen(false)}>Desk &amp; Geometry</NavLink>
+          <NavLink to="/shop?category=Electronics%20%26%20Audio" onClick={() => setMenuOpen(false)}>Electronics</NavLink>
+          <NavLink to="/shop?category=Stationery" onClick={() => setMenuOpen(false)}>Stationery</NavLink>
+          <NavLink to="/shop?category=Kitchen%20%26%20Dining" onClick={() => setMenuOpen(false)}>Kitchen</NavLink>
+          <NavLink to="/shop?category=Room%20Decor" onClick={() => setMenuOpen(false)}>Room Decor</NavLink>
           <NavLink to="/track-order" onClick={() => setMenuOpen(false)}>Track order</NavLink>
         </nav>
         <form className={`nav-search${searchOpen ? ' search-open' : ''}`} role="search" onSubmit={submitSearch}>

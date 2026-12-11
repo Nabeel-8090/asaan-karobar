@@ -2,3 +2,6 @@ node_modules/
 dist/
 .env
 .DS_Store
+s3-assets/
+server/data/products.backup.json
+server/data/marketing-history.json

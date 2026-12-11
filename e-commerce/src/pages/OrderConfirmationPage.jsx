@@ -1,9 +1,9 @@
-import { Check, Package, RefreshCw, Truck } from 'lucide-react';
+import { Ban, Check, Package, ReceiptText, RefreshCw, Truck } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, formatPrice } from '../api.js';
 
-const money = (amount) => `$${Number(amount || 0).toFixed(2)}`;
+const money = formatPrice;
 const STAGES = ['Pending', 'Dispatched', 'In Transit', 'Delivered'];
 
 function formatShortTime(iso) {
@@ -22,20 +22,18 @@ export default function OrderConfirmationPage() {
   const [loading, setLoading] = useState(!state?.order && Boolean(orderIdParam));
   const [refreshing, setRefreshing] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [syncError, setSyncError] = useState('');
   const [liveNotice, setLiveNotice] = useState('');
-  const prevStatusRef = useRef(state?.order?.shipmentStatus || null);
+  const prevStatusRef = useRef(state?.order?.orderStatus || state?.order?.shipmentStatus || null);
 
   const applyOrderUpdate = useCallback((nextOrder) => {
     if (!nextOrder) return;
-    if (
-      prevStatusRef.current
-      && nextOrder.shipmentStatus
-      && nextOrder.shipmentStatus !== prevStatusRef.current
-    ) {
-      setLiveNotice(`Live TCS update: Your order is now ${nextOrder.shipmentStatus}.`);
+    const nextState = nextOrder.orderStatus || nextOrder.shipmentStatus || null;
+    if (prevStatusRef.current && nextState && nextState !== prevStatusRef.current) {
+      setLiveNotice(`Live TCS update: Your order is now ${nextState}.`);
     }
-    prevStatusRef.current = nextOrder.shipmentStatus || nextOrder.orderStatus || null;
+    prevStatusRef.current = nextState;
     setOrder(nextOrder);
   }, []);
 
@@ -61,10 +59,11 @@ export default function OrderConfirmationPage() {
     }
   }, [orderIdParam, fetchLatestOrder, state?.order]);
 
-  const isDelivered = order?.shipmentStatus === 'Delivered';
+  const isTerminal =
+    order?.orderStatus === 'Cancelled' || order?.orderStatus === 'Refunded';
 
   useEffect(() => {
-    if (!orderIdParam || isDelivered) return undefined;
+    if (!orderIdParam || isTerminal) return undefined;
 
     let stream;
     if (typeof EventSource !== 'undefined') {
@@ -87,7 +86,7 @@ export default function OrderConfirmationPage() {
       if (stream) stream.close();
       window.clearInterval(pollTimer);
     };
-  }, [orderIdParam, isDelivered, applyOrderUpdate, fetchLatestOrder]);
+  }, [orderIdParam, isTerminal, applyOrderUpdate, fetchLatestOrder]);
 
   async function handleRetrySync() {
     if (!order) return;
@@ -103,6 +102,21 @@ export default function OrderConfirmationPage() {
       setSyncError(err.message);
     } finally {
       setRetrying(false);
+    }
+  }
+
+  async function handleQuickCancel() {
+    if (!order) return;
+    setCancelling(true);
+    setSyncError('');
+    try {
+      const response = await api.cancelOrder(order.id, { reason: 'Cancelled from confirmation page' });
+      applyOrderUpdate(response.order);
+      setLiveNotice('Order cancelled and full simulated refund processed.');
+    } catch (err) {
+      setSyncError(err.message);
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -129,20 +143,34 @@ export default function OrderConfirmationPage() {
     );
   }
 
-  const displayStatus = order.shipmentStatus && order.shipmentStatus !== 'Not Created'
-    ? order.shipmentStatus
-    : order.orderStatus === 'received'
-      ? 'Order Received'
-      : order.orderStatus;
+  const displayStatus =
+    order.orderStatus === 'Cancelled' || order.orderStatus === 'Refunded' || order.orderStatus === 'Return Requested'
+      ? order.orderStatus
+      : order.shipmentStatus && order.shipmentStatus !== 'Not Created'
+        ? order.shipmentStatus
+        : order.orderStatus === 'received'
+          ? 'Order Received'
+          : order.orderStatus;
   const activeStageIndex = STAGES.indexOf(order.shipmentStatus);
   const trackTarget = order.trackingId || order.id;
+  const canCancel = order.orderStatus === 'received' || order.orderStatus === 'Pending';
 
   return (
     <section className="confirmation-page">
-      <div className="confirmation-icon"><Check size={31} /></div>
-      <p className="eyebrow">ORDER RECEIVED</p>
-      <h1>Thanks, {order.customer.name.split(' ')[0]}.</h1>
-      <p className="confirmation-copy">Your order is on its way to becoming a little part of your everyday.</p>
+      <div className={`confirmation-icon${order.orderStatus === 'Cancelled' ? ' is-cancelled' : ''}`}>
+        {order.orderStatus === 'Cancelled' ? <Ban size={31} /> : <Check size={31} />}
+      </div>
+      <p className="eyebrow">{order.orderStatus === 'Cancelled' ? 'ORDER CANCELLED' : 'ORDER RECEIVED'}</p>
+      <h1>
+        {order.orderStatus === 'Cancelled'
+          ? `Order cancelled, ${order.customer.name.split(' ')[0]}.`
+          : `Thanks, ${order.customer.name.split(' ')[0]}.`}
+      </h1>
+      <p className="confirmation-copy">
+        {order.orderStatus === 'Cancelled'
+          ? 'Your cancellation is confirmed and your simulated payment has been refunded.'
+          : 'Your order is on its way to becoming a little part of your everyday.'}
+      </p>
       <div className="confirmation-card">
         <div className="confirmation-order-number">
           <span>Order number</span>
@@ -163,13 +191,13 @@ export default function OrderConfirmationPage() {
           <div className="confirmation-tracking-row">
             <span>Delivery Status</span>
             <div className="track-header-actions">
-              {!isDelivered ? (
+              {!isTerminal ? (
                 <span className="live-indicator">
                   <span className="live-dot" aria-hidden="true" />
                   Live TCS tracking
                 </span>
               ) : (
-                <span className="live-indicator is-complete">Delivered</span>
+                <span className="live-indicator is-complete">{order.orderStatus}</span>
               )}
               <span className={`status-pill status-${String(displayStatus).toLowerCase().replace(/\s+/g, '-')}`}>
                 {displayStatus}
@@ -199,7 +227,21 @@ export default function OrderConfirmationPage() {
             })}
           </div>
 
-          {order.shipmentSyncStatus === 'failed' && (
+          {order.refund && (
+            <div className="refund-receipt-card">
+              <div className="refund-receipt-header">
+                <span className="refund-receipt-title">
+                  <ReceiptText size={15} />
+                  {order.refund.id}
+                </span>
+                <span className={`status-pill status-${order.refund.status === 'Refunded' ? 'refunded' : 'return-requested'}`}>
+                  {order.refund.status} · {money(order.refund.amount)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {order.shipmentSyncStatus === 'failed' && order.orderStatus !== 'Cancelled' && (
             <div className="sync-warning-box">
               <p>
                 Your order is safely confirmed. TCS Courier booking is pending retry
@@ -235,7 +277,9 @@ export default function OrderConfirmationPage() {
 
         <div className="confirmation-line">
           <span>Payment ({order.paymentMethod || 'Simulated Card'})</span>
-          <span className="free-label">Simulated · successful</span>
+          <span className="free-label">
+            {order.paymentStatus === 'refunded' ? 'Refunded' : 'Simulated · successful'}
+          </span>
         </div>
         <div className="confirmation-total"><span>Total</span><strong>{money(order.total)}</strong></div>
         <p className="confirmation-email">A confirmation has been prepared for <strong>{order.customer.email}</strong>.</p>
@@ -251,9 +295,20 @@ export default function OrderConfirmationPage() {
           <RefreshCw size={15} className={refreshing ? 'spin-icon' : ''} />
           {refreshing ? 'Refreshing…' : 'Refresh status'}
         </button>
+        {canCancel && (
+          <button
+            type="button"
+            className="button button-danger"
+            onClick={handleQuickCancel}
+            disabled={cancelling}
+          >
+            <Ban size={15} />
+            {cancelling ? 'Cancelling…' : 'Cancel order'}
+          </button>
+        )}
         <Link to={`/track-order?q=${encodeURIComponent(trackTarget)}`} className="button button-primary">
           <Package size={15} />
-          Track order
+          Track &amp; manage order
         </Link>
         <Link to="/shop" className="text-link">Continue exploring</Link>
       </div>

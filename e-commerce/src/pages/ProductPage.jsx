@@ -1,8 +1,9 @@
 import { ArrowLeft, Minus, Plus, ShoppingBag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, formatPrice } from '../api.js';
 import StarRating from '../components/StarRating.jsx';
+import { WhatsAppIcon, buildWhatsAppUrl } from '../components/WhatsAppButton.jsx';
 import { useCart } from '../context/CartContext.jsx';
 
 export default function ProductPage() {
@@ -70,7 +71,7 @@ export default function ProductPage() {
           <p className="eyebrow">{product.category}</p>
           <h1>{product.title}</h1>
           <StarRating rating={product.rating} count={product.reviewCount} />
-          <p className="detail-price">${product.price.toFixed(2)}</p>
+          <p className="detail-price">{formatPrice(product.price)}</p>
           <p className="detail-description">{product.description}</p>
           <p className={`stock-message${product.stock < 5 ? ' stock-low' : ''}`}>
             {product.stock > 0 ? `${product.stock} in stock` : 'Currently out of stock'}
@@ -90,6 +91,15 @@ export default function ProductPage() {
               <ShoppingBag size={17} /> Add to bag
             </button>
           </div>
+          <a
+            href={buildWhatsAppUrl(`Hi NEON E-Commerce, I have a question about ${product.title}.`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="button button-outline whatsapp-product-link"
+          >
+            <WhatsAppIcon size={16} />
+            <span>Ask on WhatsApp</span>
+          </a>
           <div className="product-benefits">
             <span>Complimentary shipping</span><span>Easy 30-day returns</span><span>Secure checkout</span>
           </div>
