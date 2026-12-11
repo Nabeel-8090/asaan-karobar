@@ -9,6 +9,7 @@
   const state = {
     activeTab: 'hiring',
     applicants: [],
+    staff: [],
     nextEmpNum: 2001
   };
 
@@ -171,19 +172,76 @@
 
   async function loadCandidatesFromBackend() {
     if (!Config.externalAdminApiUrl) return 0;
-    const rows = await bridge.fetchIncomingCvsFromApi();
-    if (!Array.isArray(rows)) return 0;
-    state.applicants = rows.map(mapBackendCandidate);
-    state.applicants.sort((a, b) => b.atsScore - a.atsScore);
+    const [rows, staffRows] = await Promise.all([
+      bridge.fetchIncomingCvsFromApi(),
+      bridge.fetchStaffFromApi().catch(() => [])
+    ]);
+    if (Array.isArray(rows)) {
+      state.applicants = rows.map(mapBackendCandidate);
+      state.applicants.sort((a, b) => b.atsScore - a.atsScore);
+    }
+    if (Array.isArray(staffRows)) {
+      state.staff = staffRows;
+    }
     renderAll();
     return state.applicants.length;
+  }
+
+  function getUnifiedOnboardedStaff() {
+    const onboardedCandidates = state.applicants.filter((a) => a.status === 'ONBOARDED');
+    const onboardedCandidateIds = new Set(onboardedCandidates.map((c) => c.dbId).filter(Boolean));
+    const onboardedCandidateNames = new Set(
+      onboardedCandidates.map((c) => String(c.name || '').trim().toLowerCase())
+    );
+
+    const unified = [];
+    const seenCandidateIds = new Set();
+    const seenNames = new Set();
+
+    state.staff.forEach((s) => {
+      const nameKey = String(s.name || '').trim().toLowerCase();
+      if (s.onboarded_from_candidate_id) {
+        seenCandidateIds.add(s.onboarded_from_candidate_id);
+      }
+      if (nameKey) {
+        seenNames.add(nameKey);
+      }
+      const isNewHire =
+        Boolean(s.onboarded_from_candidate_id) ||
+        onboardedCandidateIds.has(s.onboarded_from_candidate_id) ||
+        onboardedCandidateNames.has(nameKey);
+
+      unified.push({
+        name: s.name,
+        employeeId: s.employee_code || `EMP-${s.id}`,
+        roleApplied: s.role || 'Staff Member',
+        department: s.department || '',
+        stageLabel: isNewHire ? 'New Hire · Karobar Hazri' : 'Registered in Karobar Hazri'
+      });
+    });
+
+    onboardedCandidates.forEach((c) => {
+      const nameKey = String(c.name || '').trim().toLowerCase();
+      if ((c.dbId && seenCandidateIds.has(c.dbId)) || (nameKey && seenNames.has(nameKey))) {
+        return;
+      }
+      unified.push({
+        name: c.name,
+        employeeId: c.employeeId || `EMP-${200 + (c.dbId || 0)}`,
+        roleApplied: c.roleApplied || 'Staff Member',
+        department: '',
+        stageLabel: 'New Hire · Karobar Hazri'
+      });
+    });
+
+    return unified;
   }
 
   function renderAll() {
     const trainingList = state.applicants.filter(
       (a) => a.status === 'APPROVED_FOR_TRAINING' || a.status === 'TRAINING_COMPLETED'
     );
-    const onboardedList = state.applicants.filter((a) => a.status === 'ONBOARDED');
+    const onboardedList = getUnifiedOnboardedStaff();
 
     dom.navStatsSummary.textContent =
       `${state.applicants.length} Screened · ${trainingList.length} Training · ${onboardedList.length} Onboarded`;
@@ -338,11 +396,11 @@
         (emp) => `
         <article class="surface-card surface-card--white">
           <span class="eyebrow-pill eyebrow-pill--light" style="margin-bottom: 12px;">
-            Registered in Karobar Hazri
+            ${escapeHtml(emp.stageLabel || 'Registered in Karobar Hazri')}
           </span>
           <h3 class="type-h3">${escapeHtml(emp.name)}</h3>
           <p class="type-caption" style="margin-top: 4px;">
-            ID: <strong>${escapeHtml(emp.employeeId)}</strong> · ${escapeHtml(emp.roleApplied)}
+            ID: <strong>${escapeHtml(emp.employeeId)}</strong> · ${escapeHtml(emp.roleApplied)}${emp.department ? ` · ${escapeHtml(emp.department)}` : ''}
           </p>
         </article>
       `
@@ -435,7 +493,7 @@
             if (result && result.payload && result.payload.employeeId) {
               cand.employeeId = result.payload.employeeId;
             }
-            renderAll();
+            await loadCandidatesFromBackend().catch(() => renderAll());
             showToast(
               'Onboarded & Synced',
               `${cand.name} (${cand.employeeId}) registered in Karobar Hazri & Neon DB.`,
