@@ -8,11 +8,18 @@
     "dev:api": "node --watch server/index.js",
     "dev:web": "vite",
     "build": "vite build",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "images:download": "node scripts/download-product-images.mjs",
+    "images:use-s3": "node scripts/rewrite-s3-urls.mjs",
+    "images:upload-s3": "node scripts/upload-products-to-s3.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
+    "dotenv": "^18.0.10",
     "express": "^4.21.2",
     "lucide-react": "^0.468.0",
+    "node-cron": "^4.6.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.7"

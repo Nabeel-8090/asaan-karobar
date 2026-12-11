@@ -1,4 +1,4 @@
-import { ArrowRight, CircleCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, CircleCheck, Headphones, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
@@ -7,89 +7,130 @@ import ProductCard from '../components/ProductCard.jsx';
 import { useCart } from '../context/CartContext.jsx';
 
 export default function HomePage() {
-  const [products, setProducts] = useState([]);
+  const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [electronicsProducts, setElectronicsProducts] = useState([]);
+  const [totalProducts, setTotalProducts] = useState(0);
   const [error, setError] = useState('');
   const { addItem } = useCart();
 
   useEffect(() => {
-    api.products().then(({ products: data }) => setProducts(data)).catch((reason) => setError(reason.message));
+    Promise.all([
+      api.products({ page: 1, limit: 6, sort: 'featured' }),
+      api.products({ category: 'Electronics & Audio', page: 1, limit: 3, sort: 'featured' }),
+    ])
+      .then(([allData, electronicsData]) => {
+        setFeaturedProducts((allData.products || []).slice(0, 3));
+        setTotalProducts(allData.total || 200);
+        setElectronicsProducts((electronicsData.products || []).slice(0, 3));
+      })
+      .catch((reason) => setError(reason.message));
   }, []);
 
-  const featured = products.filter((product) => product.featured).slice(0, 3);
+  const heroImage =
+    electronicsProducts[2]?.images?.[0]
+    || 'https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/1.webp';
 
   return (
     <>
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow hero-eyebrow"><Sparkles size={14} /> Precision stationery</p>
-          <h1>Put sharp<br />ideas on <span>paper.</span></h1>
+          <p className="eyebrow hero-eyebrow"><Sparkles size={14} /> NEON General Store</p>
+          <h1>Everyday gear,<br /><span>upgraded.</span></h1>
           <p className="hero-description">
-            Explore thoughtfully crafted pens, drafting pencils, lay-flat registers, and desk tools designed for everyday focus.
+            From wireless speakers, keyboards, mice, and studio headphones to stationery, kitchen essentials, and warm room decor — 200 curated items with live TCS delivery tracking.
           </p>
           <div className="hero-actions">
-            <Link to="/shop" className="button button-primary">Explore the collection <ArrowRight size={17} /></Link>
-            <Link to="/shop?category=Registers%20%26%20Notebooks" className="text-link">Browse registers</Link>
+            <Link to="/shop" className="button button-primary">Explore {totalProducts || 200} products <ArrowRight size={17} /></Link>
+            <Link to="/shop?category=Electronics%20%26%20Audio" className="text-link">Browse Electronics &amp; Audio</Link>
           </div>
-          <div className="hero-proof"><CircleCheck size={16} /> Archival paper, balanced ink, and studio-grade tools.</div>
+          <div className="hero-proof"><CircleCheck size={16} /> Easy cancellations, 30-day returns &amp; instant simulated refunds.</div>
         </div>
-        <div className="hero-visual" aria-label="NEON E-Commerce stationery flatlay">
+        <div className="hero-visual" aria-label="NEON Store featured electronics and essentials">
           <div className="hero-orbit orbit-one" />
           <div className="hero-orbit orbit-two" />
           <img
-            src="https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?auto=format&fit=crop&w=1400&q=90"
-            alt="Stationery notebooks, pens, and desk essentials"
+            src={heroImage}
+            alt="NEON Store audio headphones and electronics"
           />
-          <div className="hero-product-label"><span>01 / DESK STUDIO</span><strong>Made for every page.</strong></div>
+          <div className="hero-product-label"><span>01 / ELECTRONICS &amp; MORE</span><strong>Designed for daily life.</strong></div>
         </div>
       </section>
 
       <section className="intro-strip">
         <NeonLogo size={26} />
-        <p>Everyday writing, <strong>elevated.</strong></p>
-        <span className="intro-caption">CURATED BY NEON E-COMMERCE</span>
+        <p>Tech, stationery, kitchen &amp; home — <strong>all in one store.</strong></p>
+        <span className="intro-caption">CURATED BY NEON STORE</span>
       </section>
 
       <section className="section featured-section">
         <div className="section-heading">
-          <div><p className="eyebrow">The collection</p><h2>Desk favorites to start with.</h2></div>
-          <Link className="text-link desktop-link" to="/shop">Shop all 25 products <ArrowRight size={16} /></Link>
+          <div><p className="eyebrow">Featured collection</p><h2>Customer favorites across every room.</h2></div>
+          <Link className="text-link desktop-link" to="/shop">Shop all {totalProducts || 200} products <ArrowRight size={16} /></Link>
         </div>
         {error && <p className="notice notice-error">{error}</p>}
-        {!products.length && !error && <div className="loading-grid">{[1, 2, 3].map((item) => <div className="skeleton" key={item} />)}</div>}
+        {!featuredProducts.length && !error && <div className="loading-grid">{[1, 2, 3].map((item) => <div className="skeleton" key={item} />)}</div>}
         <div className="product-grid">
-          {featured.map((product) => <ProductCard key={product.id} product={product} onAdd={addItem} />)}
+          {featuredProducts.map((product) => <ProductCard key={product.id} product={product} onAdd={addItem} />)}
         </div>
         <Link className="button button-outline mobile-shop-link" to="/shop">Explore all products <ArrowRight size={16} /></Link>
       </section>
 
       <section className="dark-feature">
         <div className="dark-feature-image">
-          <img src="https://images.unsplash.com/photo-1531346878377-a5be20888e57?auto=format&fit=crop&w=1200&q=85" alt="Hardcover registers and notebooks" loading="lazy" />
-          <span className="image-index">NEON STUDIO 01</span>
+          <img
+            src="https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/1.webp"
+            alt="Wireless headphones, Bluetooth speakers, and desk electronics"
+            loading="lazy"
+          />
+          <span className="image-index">NEON TECH 01</span>
         </div>
         <div className="dark-feature-copy">
-          <p className="eyebrow">Registers &amp; notebooks</p>
-          <h2>Built for long<br />study sessions.</h2>
-          <p>Thread-bound hardcover registers, spiral A4 notebooks, and 120gsm dotted journals engineered to lie flat and resist bleed-through.</p>
-          <Link className="button button-primary" to="/shop?category=Registers%20%26%20Notebooks">Explore registers <ArrowRight size={17} /></Link>
-          <span className="feature-note">100GSM TO 120GSM ARCHIVAL PAPER.</span>
+          <p className="eyebrow"><Headphones size={13} /> Electronics &amp; Audio</p>
+          <h2>Speakers, mice,<br />keyboards &amp; audio.</h2>
+          <p>Bluetooth speakers, ergonomic wireless mice, hot-swap mechanical keyboards, ANC over-ear headphones, and wired/wireless handsfree tuned for work and play.</p>
+          <Link className="button button-primary" to="/shop?category=Electronics%20%26%20Audio">Shop Electronics &amp; Audio <ArrowRight size={17} /></Link>
+          <span className="feature-note">50 TECH &amp; AUDIO PRODUCTS IN STOCK.</span>
         </div>
+      </section>
+
+      <section className="section electronics-preview-section">
+        <div className="section-heading">
+          <div><p className="eyebrow">Dedicated tech department</p><h2>Electronics &amp; Audio highlights.</h2></div>
+          <Link className="text-link desktop-link" to="/shop?category=Electronics%20%26%20Audio">View all 50 electronics <ArrowRight size={16} /></Link>
+        </div>
+        {electronicsProducts.length > 0 && (
+          <div className="product-grid">
+            {electronicsProducts.map((product) => (
+              <ProductCard key={product.id} product={product} onAdd={addItem} />
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="section category-section">
         <div className="section-heading">
-          <div><p className="eyebrow">Tools for every desk</p><h2>Stationery, in your element.</h2></div>
+          <div><p className="eyebrow">Browse departments</p><h2>Everything for desk, kitchen &amp; home.</h2></div>
         </div>
-        <div className="category-cards">
-          <Link to="/shop?category=Pens" className="category-card category-pens">
-            <img src="https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=1000&q=85" alt="" loading="lazy" />
+        <div className="category-cards category-cards-4">
+          <Link to="/shop?category=Electronics%20%26%20Audio" className="category-card category-pens">
+            <img src="https://cdn.dummyjson.com/product-images/mobile-accessories/apple-homepod-mini-cosmic-grey/1.webp" alt="Smart speaker and audio electronics" loading="lazy" />
             <span className="category-overlay" />
-            <span className="category-copy"><span>GEL, FOUNTAIN &amp; FINELINER</span><strong>Write without drag.</strong><span>Explore pens <ArrowRight size={15} /></span></span>
+            <span className="category-copy"><span>SPEAKERS, MICE, KEYBOARDS &amp; HEADPHONES</span><strong>Electronics &amp; Audio</strong><span>Explore 50 items <ArrowRight size={15} /></span></span>
           </Link>
-          <Link to="/shop?category=Desk%20%26%20Geometry" className="category-card category-desk">
-            <img src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1000&q=85" alt="" loading="lazy" />
+          <Link to="/shop?category=Stationery" className="category-card category-desk">
+            <img src="https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=1000&q=85" alt="Stationery pens and notebooks" loading="lazy" />
             <span className="category-overlay" />
-            <span className="category-copy"><span>RULERS, COMPASSES &amp; ORGANIZERS</span><strong>Measure with precision.</strong><span>Explore desk &amp; geometry <ArrowRight size={15} /></span></span>
+            <span className="category-copy"><span>PENS, REGISTERS &amp; DRAFTING TOOLS</span><strong>Stationery</strong><span>Explore 40 items <ArrowRight size={15} /></span></span>
+          </Link>
+          <Link to="/shop?category=Kitchen%20%26%20Dining" className="category-card category-kitchen">
+            <img src="https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/1.webp" alt="Modern kitchen appliances and mugs" loading="lazy" />
+            <span className="category-overlay" />
+            <span className="category-copy"><span>APPLIANCES, MUGS &amp; COOKWARE</span><strong>Kitchen &amp; Dining</strong><span>Explore 40 items <ArrowRight size={15} /></span></span>
+          </Link>
+          <Link to="/shop?category=Room%20Decor" className="category-card category-decor">
+            <img src="https://cdn.dummyjson.com/product-images/home-decoration/table-lamp/1.webp" alt="Ambient lamps, vases, and room decor" loading="lazy" />
+            <span className="category-overlay" />
+            <span className="category-copy"><span>LAMPS, VASES, CLOCKS &amp; PLANTERS</span><strong>Room Decor</strong><span>Explore 35 items <ArrowRight size={15} /></span></span>
           </Link>
         </div>
       </section>

@@ -58,7 +58,11 @@ export function getNextStatus(current: DeliveryStatus): DeliveryStatus | null {
       return 'In Transit';
     case 'In Transit':
       return 'Delivered';
+    case 'Return Requested':
+      return 'Returned';
     case 'Delivered':
+    case 'Cancelled':
+    case 'Returned':
       return null;
   }
 }
@@ -76,9 +80,14 @@ export function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
-export function formatCurrency(amount: number, currency = 'USD'): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-  }).format(amount);
+export function formatCurrency(amount: number, currency = 'PKR'): string {
+  const num = Number(amount || 0);
+  if (!currency || currency === 'PKR') {
+    return `Rs. ${num.toLocaleString('en-US', {
+      maximumFractionDigits: num % 1 === 0 ? 0 : 2,
+    })}`;
+  }
+  return `${currency} ${num.toLocaleString('en-US', {
+    maximumFractionDigits: num % 1 === 0 ? 0 : 2,
+  })}`;
 }

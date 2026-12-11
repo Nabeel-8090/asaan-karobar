@@ -4,9 +4,9 @@ import { Eye, RefreshCw, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDateTime, getNextStatus, tcsApi } from '../api';
 import { StatusBadge, WebhookBadge } from '../components/StatusBadge';
-import { DELIVERY_STATUSES, type DeliveryStatus, type Shipment } from '../types';
+import { ALL_SHIPMENT_STATUSES, type DeliveryStatus, type Shipment } from '../types';
 
-const FILTERS: Array<'All' | DeliveryStatus> = ['All', ...DELIVERY_STATUSES];
+const FILTERS: Array<'All' | DeliveryStatus> = ['All', ...ALL_SHIPMENT_STATUSES];
 
 export default function ShipmentsPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);

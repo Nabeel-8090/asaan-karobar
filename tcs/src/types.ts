@@ -1,10 +1,29 @@
-export type DeliveryStatus = 'Pending' | 'Dispatched' | 'In Transit' | 'Delivered';
+export type DeliveryStatus =
+  | 'Pending'
+  | 'Dispatched'
+  | 'In Transit'
+  | 'Delivered'
+  | 'Cancelled'
+  | 'Return Requested'
+  | 'Returned';
 
-export const DELIVERY_STATUSES: DeliveryStatus[] = [
+export const DELIVERY_STATUSES: Array<
+  'Pending' | 'Dispatched' | 'In Transit' | 'Delivered'
+> = [
   'Pending',
   'Dispatched',
   'In Transit',
   'Delivered',
+];
+
+export const ALL_SHIPMENT_STATUSES: DeliveryStatus[] = [
+  'Pending',
+  'Dispatched',
+  'In Transit',
+  'Delivered',
+  'Cancelled',
+  'Return Requested',
+  'Returned',
 ];
 
 export interface ShipmentCustomer {
@@ -60,6 +79,12 @@ export interface Shipment {
   lastWebhookAttemptAt: string | null;
   lastWebhookError: string | null;
   webhookLogs: WebhookLog[];
+  cancellationReason?: string;
+  returnRequest?: {
+    reason: string;
+    notes: string;
+    requestedAt: string;
+  };
 }
 
 export interface ShipmentSummary {
@@ -68,6 +93,9 @@ export interface ShipmentSummary {
   Dispatched: number;
   'In Transit': number;
   Delivered: number;
+  Cancelled?: number;
+  'Return Requested'?: number;
+  Returned?: number;
 }
 
 export interface ActivityItem {

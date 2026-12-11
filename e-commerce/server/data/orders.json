@@ -85,10 +85,10 @@
     "currency": "USD",
     "paymentMethod": "Simulated Card",
     "paymentStatus": "simulated_success",
-    "orderStatus": "In Transit",
+    "orderStatus": "Delivered",
     "courier": "TCS",
     "trackingId": "TCS-2026-6520A4B4",
-    "shipmentStatus": "In Transit",
+    "shipmentStatus": "Delivered",
     "shipmentSyncStatus": "synced",
     "shipmentSyncError": null,
     "trackingHistory": [
@@ -109,16 +109,24 @@
         "status": "In Transit",
         "timestamp": "2026-12-11T17:06:47.367Z",
         "note": "Package in transit to local destination hub."
+      },
+      {
+        "eventId": "evt-ed697236-e682-4291-a2db-c3d8b01968cf",
+        "status": "Delivered",
+        "timestamp": "2026-12-11T19:17:15.030Z",
+        "note": "Package delivered to recipient address."
       }
     ],
     "processedWebhookEvents": [
       "evt-895815ef-2661-44a6-ba64-ba065dbc64f2",
-      "evt-74a2cb1d-75d3-4c6a-9372-3d371001d30b"
+      "evt-74a2cb1d-75d3-4c6a-9372-3d371001d30b",
+      "evt-ed697236-e682-4291-a2db-c3d8b01968cf"
     ],
     "channel": "web",
     "createdAt": "2026-12-11T16:58:16.527Z",
-    "updatedAt": "2026-12-11T17:06:47.367Z",
-    "customerNote": ""
+    "updatedAt": "2026-12-11T19:17:15.030Z",
+    "customerNote": "",
+    "stockRestored": false
   },
   {
     "id": "NEON-2026-E4DA7198",
@@ -142,10 +150,10 @@
     "currency": "USD",
     "paymentMethod": "Simulated Card",
     "paymentStatus": "simulated_success",
-    "orderStatus": "Pending",
+    "orderStatus": "Delivered",
     "courier": "TCS",
     "trackingId": "TCS-2026-2A72B8A3",
-    "shipmentStatus": "Pending",
+    "shipmentStatus": "Delivered",
     "shipmentSyncStatus": "synced",
     "shipmentSyncError": null,
     "trackingHistory": [
@@ -154,13 +162,36 @@
         "status": "Pending",
         "timestamp": "2026-12-11T17:08:10.250Z",
         "note": "Shipment booked from NEON E-Commerce order."
+      },
+      {
+        "eventId": "evt-d149c2d7-a352-49a2-bad9-4574edeab2e9",
+        "status": "Dispatched",
+        "timestamp": "2026-12-11T19:17:17.200Z",
+        "note": "Package dispatched from origin fulfillment center."
+      },
+      {
+        "eventId": "evt-13838eba-80dc-45da-be55-fbfe5ad910ed",
+        "status": "In Transit",
+        "timestamp": "2026-12-11T19:17:19.876Z",
+        "note": "Package in transit to local destination hub."
+      },
+      {
+        "eventId": "evt-0a1aea7c-14fc-4f6b-a64a-279c95d177ff",
+        "status": "Delivered",
+        "timestamp": "2026-12-11T19:17:20.723Z",
+        "note": "Package delivered to recipient address."
       }
     ],
-    "processedWebhookEvents": [],
+    "processedWebhookEvents": [
+      "evt-d149c2d7-a352-49a2-bad9-4574edeab2e9",
+      "evt-13838eba-80dc-45da-be55-fbfe5ad910ed",
+      "evt-0a1aea7c-14fc-4f6b-a64a-279c95d177ff"
+    ],
     "channel": "web",
     "createdAt": "2026-12-11T17:08:10.181Z",
-    "updatedAt": "2026-12-11T17:08:10.260Z",
-    "customerNote": ""
+    "updatedAt": "2026-12-11T19:17:20.723Z",
+    "customerNote": "",
+    "stockRestored": false
   },
   {
     "id": "NEON-2026-B735F5E4",
@@ -225,5 +256,69 @@
     "createdAt": "2026-12-11T17:31:25.510Z",
     "updatedAt": "2026-12-11T17:31:59.503Z",
     "customerNote": ""
+  },
+  {
+    "id": "NEON-2026-027AA38B",
+    "customer": {
+      "name": "Umair Alam",
+      "email": "umair@gmail.com",
+      "phone": "03168440955",
+      "address": "Hostel 8, GIKI"
+    },
+    "items": [
+      {
+        "productId": "kit-hand-blender",
+        "name": "Hand Blender",
+        "image": "https://cdn.dummyjson.com/product-images/kitchen-accessories/hand-blender/1.webp",
+        "unitPrice": 9800,
+        "quantity": 1,
+        "lineTotal": 9800
+      }
+    ],
+    "total": 9800,
+    "currency": "PKR",
+    "paymentMethod": "Simulated Card",
+    "paymentStatus": "refunded",
+    "orderStatus": "Cancelled",
+    "courier": "TCS",
+    "trackingId": "TCS-2026-86CF9BDE",
+    "shipmentStatus": "Cancelled",
+    "shipmentSyncStatus": "synced",
+    "shipmentSyncError": null,
+    "trackingHistory": [
+      {
+        "eventId": "evt-230b8eda-4a02-428a-9d34-5821ca94751c",
+        "status": "Pending",
+        "timestamp": "2026-12-11T18:29:09.721Z",
+        "note": "Shipment booked from NEON E-Commerce order."
+      },
+      {
+        "eventId": "evt-c5cf7353-9653-4d01-ba59-ea0a0425a3ae",
+        "status": "Cancelled",
+        "timestamp": "2026-12-11T18:29:37.219Z",
+        "note": "Order cancelled (Ordered by mistake). Full refund issued."
+      }
+    ],
+    "processedWebhookEvents": [],
+    "channel": "web",
+    "createdAt": "2026-12-11T18:29:09.628Z",
+    "updatedAt": "2026-12-11T18:29:37.219Z",
+    "customerNote": "",
+    "stockRestored": true,
+    "cancellation": {
+      "cancelledAt": "2026-12-11T18:29:37.219Z",
+      "reason": "Ordered by mistake",
+      "initiatedBy": "customer"
+    },
+    "refund": {
+      "id": "REF-2026-2BC4F18C",
+      "status": "Refunded",
+      "amount": 9800,
+      "currency": "PKR",
+      "method": "Simulated Card",
+      "reason": "Ordered by mistake",
+      "requestedAt": "2026-12-11T18:29:37.219Z",
+      "processedAt": "2026-12-11T18:29:37.219Z"
+    }
   }
 ]

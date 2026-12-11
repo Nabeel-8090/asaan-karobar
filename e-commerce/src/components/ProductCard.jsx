@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { formatPrice } from '../api.js';
 import StarRating from './StarRating.jsx';
 
 export default function ProductCard({ product, onAdd }) {
@@ -16,7 +17,7 @@ export default function ProductCard({ product, onAdd }) {
             <p className="eyebrow">{product.category}</p>
             <Link to={`/products/${product.slug}`} className="product-title">{product.title}</Link>
           </div>
-          <span className="product-price">${product.price.toFixed(2)}</span>
+          <span className="product-price">{formatPrice(product.price)}</span>
         </div>
         <StarRating rating={product.rating} count={product.reviewCount} compact />
         <button

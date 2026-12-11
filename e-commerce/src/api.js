@@ -1,3 +1,10 @@
+export const formatPrice = (amount) => {
+  const num = Number(amount || 0);
+  return `Rs. ${num.toLocaleString('en-US', {
+    maximumFractionDigits: num % 1 === 0 ? 0 : 2,
+  })}`;
+};
+
 async function request(path, options = {}) {
   const { headers = {}, ...fetchOptions } = options;
   const response = await fetch(path, {
@@ -35,6 +42,17 @@ export const api = {
   getOrder: (orderId) => request(`/api/orders/${encodeURIComponent(orderId)}`),
   trackOrder: (query) => request(`/api/orders/track/${encodeURIComponent(query)}`),
   retryOrderShipment: (orderId) => request(`/api/orders/${encodeURIComponent(orderId)}/retry-shipment`, {
+    method: 'POST',
+  }),
+  cancelOrder: (orderId, body = {}) => request(`/api/orders/${encodeURIComponent(orderId)}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  }),
+  requestReturn: (orderId, body) => request(`/api/orders/${encodeURIComponent(orderId)}/return`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  }),
+  processRefund: (orderId) => request(`/api/orders/${encodeURIComponent(orderId)}/refund`, {
     method: 'POST',
   }),
 };

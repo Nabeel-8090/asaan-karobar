@@ -102,42 +102,40 @@ x-api-key: <server-side-secret>
 
 The response contains the created order, including its `META-<year>-<random>` mock ID, `paymentStatus: "simulated_success"`, `orderStatus: "received"`, and `channel: "whatsapp-assistant"`. This API does not send WhatsApp messages or process real payments.
 
-## Manually host product images on Amazon S3
+## Automated AWS S3 Procedure for All 200 Product Images
 
-Only upload product images that you have permission to use. The storefront only needs image URLs; it does not need AWS SDK credentials or access to the bucket.
+The catalog ships with 200 unique verified product images (`products.json`) and two built-in scripts to migrate all 200 images into your own Amazon S3 bucket in minutes:
 
-1. In the AWS Console, open **S3 → Create bucket**. Choose a globally unique bucket name and the region closest to your customers. Leave **Object Ownership** as **Bucket owner enforced** (ACLs disabled), enable encryption, and keep versioning on if you want to recover replaced images.
-2. Choose the access model:
-   - **Public product imagery:** Product photos are intentionally public. In the bucket's **Block Public Access** settings, disable the bucket-level block that prevents public bucket policies (only for this image-only bucket), acknowledge the warning, and add the read-only policy below. Keep uploads private; do not make the bucket writable by the public. Check organization/account-level Block Public Access settings if AWS prevents the policy.
-   - **Private origin (recommended for production):** Keep all public access blocked and serve images through CloudFront with Origin Access Control (OAC). Grant `s3:GetObject` to the CloudFront distribution only. Put the CloudFront image URLs in product records. If access must be user-restricted, have a backend issue short-lived presigned URLs; never put AWS keys in the browser.
-3. For public images, open **Permissions → Bucket policy** and replace `YOUR_BUCKET_NAME` with the bucket name:
-
-   ```json
-   {
-     "Version": "2012-10-17",
-     "Statement": [
-       {
-         "Sid": "AllowPublicReadForProductImages",
-         "Effect": "Allow",
-         "Principal": "*",
-         "Action": "s3:GetObject",
-         "Resource": "arn:aws:s3:::YOUR_BUCKET_NAME/*"
-       }
-     ]
-   }
+1. **Create an S3 Bucket** in the AWS Console (**S3 → Create bucket**), pick a globally unique name (e.g. `neon-store-assets-2026`), and select your region. Leave **Object Ownership** as **Bucket owner enforced** and enable encryption.
+2. **Configure Public Read (or CloudFront OAC)**:
+   - **Quick Demo (Public Read-Only Bucket):** Uncheck *Block all public access* (only for this image bucket), acknowledge, and add this **Bucket policy** (replace `YOUR_BUCKET_NAME`):
+     ```json
+     {
+       "Version": "2012-10-17",
+       "Statement": [
+         {
+           "Sid": "AllowPublicReadForProductImages",
+           "Effect": "Allow",
+           "Principal": "*",
+           "Action": "s3:GetObject",
+           "Resource": "arn:aws:s3:::YOUR_BUCKET_NAME/*"
+         }
+       ]
+     }
+     ```
+   - **Production (Private Origin + CloudFront):** Keep Block Public Access ON, attach CloudFront Origin Access Control (OAC), and use your `https://<distribution>.cloudfront.net/products` URL in step 5.
+3. **Download all 200 unique product images locally**:
+   ```powershell
+   cd "D:\5th Semester\NEON\e-commerce"
+   npm run images:download
    ```
-
-   This grants read access only to objects, not upload, delete, or bucket-list permissions. Do not store customer/order data in this public bucket.
-4. Open **Objects → Upload**, select your optimized WebP/JPEG product photos, and upload them. Use descriptive, stable filenames such as `quest-3-512/front.webp`. An authorized AWS Console user or an IAM principal with least-privilege `s3:PutObject` permission can upload; do not create or distribute root-user access keys.
-5. Copy each object's **Object URL** (public bucket), or use its CloudFront URL (private origin). Open the URL in a private browser window to verify access. For public images the URL usually looks like `https://YOUR_BUCKET_NAME.s3.YOUR_REGION.amazonaws.com/quest-3-512/front.webp`.
-6. Edit that product's `images` array in `server/data/products.json`, replacing the demo URL:
-
-   ```json
-   "images": [
-     "https://YOUR_BUCKET_NAME.s3.YOUR_REGION.amazonaws.com/quest-3-512/front.webp"
-   ]
+   This saves all 200 images into `e-commerce/s3-assets/<category-slug>/<product-slug>.<ext>` along with `s3-assets/manifest.json`.
+4. **Upload the folder to S3** (using AWS CLI or drag-and-drop `s3-assets/*` into `products/` in the AWS Console):
+   ```powershell
+   aws s3 sync ./s3-assets s3://YOUR_BUCKET_NAME/products --exclude "manifest.json"
    ```
-
-   Keep URLs valid JSON strings and use the CDN hostname instead for CloudFront. Restarting is not needed; the API reads the JSON file per request. For private, expiring presigned URLs, generate them on the backend when returning products rather than saving short-lived links in JSON.
-
-Cross-origin resource sharing is not needed just to show an image in an `<img>` element. If you later need browser canvas access or direct browser uploads, configure a narrow bucket CORS policy for your actual site origin and only the methods/headers you need; CORS is not an access-control substitute.
+5. **Rewrite `products.json` to use your S3 / CloudFront URLs**:
+   ```powershell
+   npm run images:use-s3 -- https://YOUR_BUCKET_NAME.s3.YOUR_REGION.amazonaws.com/products
+   ```
+   This automatically backs up `server/data/products.json` to `server/data/products.backup.json` and updates all 200 products to point to your S3 objects. No server restart is needed because the API reads `products.json` per request.

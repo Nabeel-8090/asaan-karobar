@@ -1,9 +1,10 @@
 import { ArrowLeft, ArrowRight, Minus, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { formatPrice } from '../api.js';
 import NeonLogo from '../components/NeonLogo.jsx';
 import { useCart } from '../context/CartContext.jsx';
 
-const money = (amount) => `$${amount.toFixed(2)}`;
+const money = formatPrice;
 
 export default function CartPage() {
   const { items, subtotal, setQuantity, removeItem } = useCart();

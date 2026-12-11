@@ -1,10 +1,10 @@
 import { ArrowLeft, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, formatPrice } from '../api.js';
 import { useCart } from '../context/CartContext.jsx';
 
-const money = (amount) => `$${amount.toFixed(2)}`;
+const money = formatPrice;
 
 export default function CheckoutPage() {
   const { items, subtotal, clearCart } = useCart();

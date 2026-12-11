@@ -14,11 +14,15 @@ const sharedSecret = process.env.TCS_SHARED_SECRET || DEFAULT_DEV_SECRET;
 const defaultWebhookUrl = process.env.ECOMMERCE_WEBHOOK_URL || 'http://localhost:3001/api/webhooks/tcs';
 
 const ALLOWED_STATUSES = ['Pending', 'Dispatched', 'In Transit', 'Delivered'];
+const EXCEPTION_STATUSES = ['Cancelled', 'Return Requested', 'Returned'];
 const DEFAULT_STATUS_NOTES = {
   Pending: 'Shipment booked from NEON E-Commerce order.',
   Dispatched: 'Package dispatched from origin fulfillment center.',
   'In Transit': 'Package in transit to local destination hub.',
   Delivered: 'Package delivered to recipient address.',
+  Cancelled: 'Shipment cancelled before dispatch per customer request.',
+  'Return Requested': 'Return pickup scheduled after customer return request.',
+  Returned: 'Returned parcel received at TCS hub; refund authorized.',
 };
 
 function deriveHealthUrl(webhookUrl) {
@@ -187,6 +191,9 @@ function buildSummary(shipments) {
     Dispatched: 0,
     'In Transit': 0,
     Delivered: 0,
+    Cancelled: 0,
+    'Return Requested': 0,
+    Returned: 0,
   };
   for (const shipment of shipments) {
     if (Object.hasOwn(summary, shipment.status)) {
@@ -382,7 +389,7 @@ app.post('/api/shipments', requireApiKey, (req, res, next) => {
 
     const currency = body.currency !== undefined
       ? cleanText(body.currency, 'Currency', 10).toUpperCase()
-      : 'USD';
+      : 'PKR';
     const paymentMethod = cleanText(body.paymentMethod, 'Payment method', 80);
     const paymentStatus = cleanText(body.paymentStatus, 'Payment status', 60);
     const callbackUrl = validateCallbackUrl(body.callbackUrl);
@@ -484,10 +491,11 @@ app.patch('/api/shipments/:trackingId/status', async (req, res, next) => {
       throw new ApiError(400, 'Status update payload is required.');
     }
     const nextStatus = cleanText(body.status, 'Delivery status', 40);
-    if (!ALLOWED_STATUSES.includes(nextStatus)) {
+    const patchableStatuses = [...ALLOWED_STATUSES, 'Returned'];
+    if (!patchableStatuses.includes(nextStatus)) {
       throw new ApiError(
         400,
-        `Invalid status "${nextStatus}". Allowed statuses: ${ALLOWED_STATUSES.join(', ')}.`,
+        `Invalid status "${nextStatus}". Allowed statuses: ${patchableStatuses.join(', ')}.`,
       );
     }
 
@@ -498,18 +506,31 @@ app.patch('/api/shipments/:trackingId/status', async (req, res, next) => {
     }
 
     const shipment = shipments[idx];
-    const currentIndex = ALLOWED_STATUSES.indexOf(shipment.status);
-    const nextIndex = ALLOWED_STATUSES.indexOf(nextStatus);
-
-    if (nextIndex < currentIndex) {
-      throw new ApiError(
-        409,
-        `Cannot move shipment backwards from "${shipment.status}" to "${nextStatus}".`,
-      );
+    if (shipment.status === 'Cancelled') {
+      throw new ApiError(409, 'Cannot change status of a cancelled shipment.');
     }
-
-    if (nextIndex === currentIndex) {
+    if (shipment.status === nextStatus) {
       return res.status(200).json({ shipment, unchanged: true });
+    }
+    if (shipment.status === 'Returned') {
+      throw new ApiError(409, 'Shipment has already been returned.');
+    }
+    if (shipment.status === 'Return Requested') {
+      if (nextStatus !== 'Returned') {
+        throw new ApiError(409, 'A Return Requested shipment can only move to Returned.');
+      }
+    } else {
+      if (nextStatus === 'Returned') {
+        throw new ApiError(409, 'Shipment must be in Return Requested status before marking Returned.');
+      }
+      const currentIndex = ALLOWED_STATUSES.indexOf(shipment.status);
+      const nextIndex = ALLOWED_STATUSES.indexOf(nextStatus);
+      if (nextIndex < currentIndex) {
+        throw new ApiError(
+          409,
+          `Cannot move shipment backwards from "${shipment.status}" to "${nextStatus}".`,
+        );
+      }
     }
 
     const previousStatus = shipment.status;
@@ -533,6 +554,87 @@ app.patch('/api/shipments/:trackingId/status', async (req, res, next) => {
     const latest = latestShipments.find((s) => s.trackingId === shipment.trackingId) || shipment;
 
     return res.status(200).json({ shipment: latest, unchanged: false, webhook });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post('/api/shipments/:trackingId/cancel', requireApiKey, (req, res, next) => {
+  try {
+    const shipments = readShipments();
+    const idx = findShipmentIndex(shipments, req.params.trackingId);
+    if (idx === -1) {
+      throw new ApiError(404, 'Shipment not found.');
+    }
+    const shipment = shipments[idx];
+    if (shipment.status === 'Cancelled') {
+      return res.status(200).json({ shipment, duplicate: true });
+    }
+    if (shipment.status !== 'Pending') {
+      throw new ApiError(
+        409,
+        `Cannot cancel shipment in "${shipment.status}" status. Only Pending shipments can be cancelled.`,
+      );
+    }
+
+    const reason = optionalText(req.body?.reason, 300) || DEFAULT_STATUS_NOTES.Cancelled;
+    const now = new Date().toISOString();
+    const eventEntry = {
+      eventId: `evt-${crypto.randomUUID()}`,
+      status: 'Cancelled',
+      timestamp: now,
+      note: reason,
+    };
+
+    shipment.status = 'Cancelled';
+    shipment.cancellationReason = reason;
+    shipment.updatedAt = now;
+    shipment.timeline = [...(shipment.timeline || []), eventEntry];
+    shipments[idx] = shipment;
+    writeShipments(shipments);
+
+    return res.status(200).json({ shipment, duplicate: false });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post('/api/shipments/:trackingId/return', requireApiKey, (req, res, next) => {
+  try {
+    const shipments = readShipments();
+    const idx = findShipmentIndex(shipments, req.params.trackingId);
+    if (idx === -1) {
+      throw new ApiError(404, 'Shipment not found.');
+    }
+    const shipment = shipments[idx];
+    if (shipment.status === 'Return Requested' || shipment.status === 'Returned') {
+      return res.status(200).json({ shipment, duplicate: true });
+    }
+    if (shipment.status !== 'Delivered') {
+      throw new ApiError(
+        409,
+        `Return requests are only accepted after delivery. Current status is "${shipment.status}".`,
+      );
+    }
+
+    const reason = optionalText(req.body?.reason, 200) || 'Customer requested return';
+    const notes = optionalText(req.body?.notes, 400);
+    const now = new Date().toISOString();
+    const eventEntry = {
+      eventId: `evt-${crypto.randomUUID()}`,
+      status: 'Return Requested',
+      timestamp: now,
+      note: `${reason}${notes ? ` — ${notes}` : ''}`,
+    };
+
+    shipment.status = 'Return Requested';
+    shipment.returnRequest = { reason, notes, requestedAt: now };
+    shipment.updatedAt = now;
+    shipment.timeline = [...(shipment.timeline || []), eventEntry];
+    shipments[idx] = shipment;
+    writeShipments(shipments);
+
+    return res.status(200).json({ shipment, duplicate: false });
   } catch (error) {
     return next(error);
   }
