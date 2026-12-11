@@ -281,7 +281,7 @@ export default function App() {
         shell: 'mono-canvas-light text-[#0d0d0f]',
         sidebar: 'border-white bg-white shadow-[0_10px_36px_rgba(0,0,0,0.08)]',
         header: 'border-transparent bg-transparent',
-        card: 'border-white bg-white shadow-[0_8px_30px_rgba(0,0,0,0.05)]',
+        card: 'border-white/75 bg-white/45 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.06)]',
         glassCard: 'border-white/75 bg-white/25 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.06)]',
         heroCard: 'border-black bg-[#000000] text-white shadow-[0_14px_36px_rgba(0,0,0,0.22)]',
         heroMuted: 'text-zinc-400',
@@ -306,7 +306,7 @@ export default function App() {
         navIconInactive: 'text-zinc-500',
         navBadge: 'bg-zinc-200/90 text-zinc-900',
         portalLink: 'border-black/[0.08] bg-zinc-50/80 text-zinc-600 hover:border-black/25 hover:text-[#0d0d0f]',
-        input: 'border-white/80 bg-white/80 backdrop-blur-md text-[#0d0d0f] placeholder-zinc-400 shadow-sm focus:border-black/40',
+        input: 'border-white/75 bg-white/50 backdrop-blur-md text-[#0d0d0f] placeholder-zinc-400 shadow-sm focus:border-black/40',
         inputCard: 'border-black/[0.1] bg-white text-zinc-900 focus:border-black/40',
         iconBtn: 'border-white/80 bg-white/90 text-zinc-700 shadow-sm hover:border-black/20 hover:text-[#0d0d0f]',
         syncBtn: 'border-[#0d0d0f] bg-[#0d0d0f] text-white hover:bg-zinc-800 font-medium shadow-sm',
@@ -326,9 +326,9 @@ export default function App() {
         tabInactive: 'text-zinc-500 hover:text-[#0d0d0f]',
         outlineBtn: 'border-black/[0.15] text-zinc-800 hover:bg-black/[0.04]',
         outlineBtnSubtle: 'border-black/[0.12] text-zinc-700 hover:bg-black/[0.04] hover:text-[#0d0d0f]',
-        outlineBtnLight: 'border-black/[0.15] bg-white text-zinc-900 hover:border-black/40',
-        outlineBtnCard: 'border-black/[0.15] bg-white text-zinc-900 hover:border-black/40',
-        stickyHead: 'bg-white/95 border-black/[0.08] text-zinc-500',
+        outlineBtnLight: 'border-white/75 bg-white/50 backdrop-blur-md text-zinc-900 hover:bg-white/75 hover:border-black/25',
+        outlineBtnCard: 'border-white/75 bg-white/50 backdrop-blur-md text-zinc-900 hover:bg-white/75 hover:border-black/25',
+        stickyHead: 'bg-transparent backdrop-blur-md border-black/[0.08] text-zinc-600',
         cvBtn: 'border-black/[0.15] bg-white text-[#0d0d0f] hover:border-black/50',
         cvBtnSecondary: 'border-black/[0.12] text-zinc-600 hover:text-[#0d0d0f]',
         coursePassed: 'border-black/20 bg-black/[0.06] text-[#0d0d0f]',
@@ -583,10 +583,12 @@ export default function App() {
     [attendance]
   );
 
-  const attendanceDays = useMemo(
-    () => ['All', ...Array.from(new Set(attendance.map((a) => a.date_str?.slice(8, 10)).filter(Boolean))).sort()],
-    [attendance]
-  );
+  const attendanceDays = useMemo(() => {
+    const monthNum = attMonth === 'All' ? 1 : Number(attMonth);
+    const yearNum = attYear === 'All' ? new Date().getFullYear() : Number(attYear);
+    const daysInMonth = attMonth === 'All' ? 31 : new Date(yearNum, monthNum, 0).getDate();
+    return ['All', ...Array.from({ length: daysInMonth }, (_, i) => String(i + 1).padStart(2, '0'))];
+  }, [attMonth, attYear]);
 
   const filteredAttendance = useMemo(
     () =>
@@ -1143,7 +1145,7 @@ export default function App() {
                               },
                             },
                             {
-                              label: '3-Day Top 3 IG/FB Posts',
+                              label: '3-Day IG/FB Carousels',
                               sub: `${overview?.marketing.pending_campaigns || 0} campaigns to publish`,
                               action: () => setTab('marketing'),
                             },
@@ -1213,6 +1215,23 @@ export default function App() {
                 {/* TAB 2: STORE & REVIEWS */}
                 {tab === 'inventory' && (
                   <div className="space-y-5">
+                    <div className="grid gap-5 sm:grid-cols-3">
+                      <div className={`rounded-2xl border p-5 ${t.heroCard}`}>
+                        <p className={`text-xs ${t.heroMuted}`}>Total Catalog Products</p>
+                        <p className="mt-1.5 text-2xl font-bold tabular-nums">{products.length}</p>
+                      </div>
+                      <div className={`rounded-2xl border p-5 ${t.card}`}>
+                        <p className={`text-xs ${t.muted}`}>Categories</p>
+                        <p className={`mt-1.5 text-2xl font-bold tabular-nums ${t.heading}`}>
+                          {Math.max(0, categories.length - 1)}
+                        </p>
+                      </div>
+                      <div className={`rounded-2xl border p-5 ${t.card}`}>
+                        <p className={`text-xs ${t.muted}`}>Verified Reviews</p>
+                        <p className={`mt-1.5 text-2xl font-bold tabular-nums ${t.heading}`}>{reviews.length}</p>
+                      </div>
+                    </div>
+
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className={`inline-flex rounded-lg border p-1 ${t.card}`}>
                         <button
@@ -1341,16 +1360,18 @@ export default function App() {
                 {/* TAB 3: 3-DAY MARKETING */}
                 {tab === 'marketing' && (
                   <div className="space-y-5">
-                    <div className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 ${t.card}`}>
+                    <div className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 ${t.heroCard}`}>
                       <div>
-                        <h3 className={`text-base font-semibold ${t.heading}`}>3-Day Top 3 AI Marketing</h3>
-                        <p className={`text-xs ${t.muted}`}>
-                          Save the 3 product images & copy caption with verified reviews for Instagram or Facebook carousel upload.
+                        <h3 className="text-base font-semibold">3-Day AI Carousel Marketing (8 Slides)</h3>
+                        <p className={`text-xs ${t.heroMuted}`}>
+                          Save 8 unique product images &amp; copy caption with verified reviews for Instagram or Facebook carousel upload — products never repeat across posts.
                         </p>
                       </div>
                       <button
                         onClick={generateCampaign}
-                        className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs transition ${t.primaryBtn}`}
+                        className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                          isDark ? 'bg-[#0d0d0f] text-white hover:bg-zinc-800' : 'bg-white text-[#0d0d0f] hover:bg-zinc-200'
+                        }`}
                       >
                         <Sparkles className="h-3.5 w-3.5" /> Generate New Post
                       </button>
@@ -1375,7 +1396,7 @@ export default function App() {
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2.5">
+                            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                               {(c.top_products_json || []).map((tp, idx) => (
                                 <div
                                   key={tp.name}
@@ -1419,7 +1440,7 @@ export default function App() {
                               onClick={() => saveAllCampaignImages(c)}
                               className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium ${t.outlineBtn}`}
                             >
-                              <Download className="h-3.5 w-3.5" /> Save 3 Images
+                              <Download className="h-3.5 w-3.5" /> Save {(c.top_products_json || []).length} Images
                             </button>
                             <button
                               onClick={() => copyCampaign(c)}
@@ -1451,9 +1472,9 @@ export default function App() {
                 {tab === 'attendance' && (
                   <div className="space-y-5">
                     <div className="grid gap-5 sm:grid-cols-3">
-                      <div className={`rounded-2xl border p-5 ${t.card}`}>
-                        <p className={`text-xs ${t.muted}`}>Present (Filtered)</p>
-                        <p className={`mt-1.5 text-2xl font-bold tabular-nums ${t.emerald}`}>
+                      <div className={`rounded-2xl border p-5 ${t.heroCard}`}>
+                        <p className={`text-xs ${t.heroMuted}`}>Present (Filtered)</p>
+                        <p className="mt-1.5 text-2xl font-bold tabular-nums">
                           {filteredPresentCount}
                         </p>
                       </div>
@@ -1507,10 +1528,18 @@ export default function App() {
                             className={`rounded-lg border px-3 py-2 text-xs outline-none focus:border-zinc-500 ${t.input}`}
                           >
                             <option value="All">All Months</option>
-                            <option value="12">December</option>
-                            <option value="11">November</option>
-                            <option value="10">October</option>
+                            <option value="01">January</option>
+                            <option value="02">February</option>
+                            <option value="03">March</option>
+                            <option value="04">April</option>
+                            <option value="05">May</option>
+                            <option value="06">June</option>
+                            <option value="07">July</option>
+                            <option value="08">August</option>
                             <option value="09">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
                           </select>
 
                           <select
@@ -1571,6 +1600,21 @@ export default function App() {
                 {/* TAB 5: HIRING -> TRAINING -> ONBOARDING & FULL TEAM */}
                 {tab === 'hiring' && (
                   <div className="space-y-5">
+                    <div className="grid gap-5 sm:grid-cols-3">
+                      <div className={`rounded-2xl border p-5 ${t.heroCard}`}>
+                        <p className={`text-xs ${t.heroMuted}`}>Hiring CVs in Review</p>
+                        <p className="mt-1.5 text-2xl font-bold tabular-nums">{hiringList.length}</p>
+                      </div>
+                      <div className={`rounded-2xl border p-5 ${t.card}`}>
+                        <p className={`text-xs ${t.muted}`}>In Training</p>
+                        <p className={`mt-1.5 text-2xl font-bold tabular-nums ${t.heading}`}>{trainingList.length}</p>
+                      </div>
+                      <div className={`rounded-2xl border p-5 ${t.card}`}>
+                        <p className={`text-xs ${t.muted}`}>Active Staff</p>
+                        <p className={`mt-1.5 text-2xl font-bold tabular-nums ${t.heading}`}>{staffList.length}</p>
+                      </div>
+                    </div>
+
                     <div className={`inline-flex flex-wrap gap-1 rounded-lg border p-1 ${t.card}`}>
                       <button
                         onClick={() => setHrStage('hiring')}
