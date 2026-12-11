@@ -623,7 +623,7 @@ a {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
-  background-color: var(--surface-oculus-dark);
+  background: radial-gradient(circle at 50% 35%, #1E2D3D 0%, #10151C 65%, #07090C 100%);
   display: flex;
   align-items: center;
   justify-content: center;

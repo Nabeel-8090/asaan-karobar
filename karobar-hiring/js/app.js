@@ -25,6 +25,10 @@
 
     dom.runAtsScoringBtn = document.getElementById('run-ats-scoring-btn');
     dom.syncIncomingCvsBtn = document.getElementById('sync-incoming-cvs-btn');
+    dom.cvNotificationBanner = document.getElementById('cv-notification-banner');
+    dom.cvBannerTitle = document.getElementById('cv-banner-title');
+    dom.cvBannerDetail = document.getElementById('cv-banner-detail');
+    dom.cvBannerTime = document.getElementById('cv-banner-time');
 
     dom.applicantList = document.getElementById('applicant-list');
     dom.trainingGrid = document.getElementById('training-grid');
@@ -65,6 +69,12 @@
   }
 
   async function processAndScoreApplicant({ applicantId, name, phone, roleApplied, source, cvText }) {
+    if (dom.cvNotificationBanner) {
+      dom.cvNotificationBanner.hidden = false;
+      dom.cvBannerTitle.textContent = `${name} — ${roleApplied || Config.defaultRubric.targetRole}`;
+      dom.cvBannerDetail.textContent = `CV received via ${source || 'PARTNER_API'} (${phone || 'No phone'}). Analyzing skills & ATS score...`;
+      dom.cvBannerTime.textContent = new Date().toLocaleTimeString();
+    }
     showToast(
       'CV Received',
       `Incoming CV for ${name} received via API. Starting AI analysis...`,
@@ -259,27 +269,43 @@
 
     dom.trainingGrid.innerHTML = list
       .map((cand) => {
+        const track = SampleData.getTrainingForRole(cand.roleApplied);
         const doneCount = cand.trainingDays.filter(Boolean).length;
-        const daysHtml = SampleData.TRAINING_CURRICULUM.map(
-          (mod, idx) => `
+        const daysHtml = track.modules
+          .map(
+            (mod, idx) => `
             <button
               type="button"
               class="day-pill ${cand.trainingDays[idx] ? 'is-done' : ''}"
               data-toggle-day="${escapeHtml(cand.applicantId)}:${idx}"
-              title="${escapeHtml(mod.title)}"
+              title="${escapeHtml(mod.title)} (${escapeHtml(mod.duration)} · ${escapeHtml(mod.platform)})"
             >
               M${mod.day}
             </button>
           `
-        ).join('');
+          )
+          .join('');
+
+        const modulesListHtml = track.modules
+          .map(
+            (mod, idx) => `
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--divider-gray);">
+              <span>${cand.trainingDays[idx] ? '✅' : '🎬'} ${escapeHtml(mod.title)}</span>
+              <span style="color: var(--secondary-text); white-space: nowrap; margin-left: 8px;">${escapeHtml(mod.duration)} · ${escapeHtml(mod.platform)}</span>
+            </div>
+          `
+          )
+          .join('');
 
         return `
           <article class="training-card">
             <div>
+              <span class="eyebrow-pill eyebrow-pill--light" style="margin-bottom: 8px;">${escapeHtml(track.category)}</span>
               <h3 class="type-h3">${escapeHtml(cand.name)}</h3>
               <p class="type-caption">${escapeHtml(cand.roleApplied)} · ${doneCount}/7 Modules Completed</p>
             </div>
             <div class="day-checklist">${daysHtml}</div>
+            <div style="max-height: 170px; overflow-y: auto;">${modulesListHtml}</div>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
               ${
                 doneCount < 7
