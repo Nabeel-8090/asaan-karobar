@@ -9,6 +9,7 @@
   const state = {
     activeTab: 'hiring',
     applicants: [],
+    staff: [],
     nextEmpNum: 2001
   };
 
@@ -25,9 +26,14 @@
 
     dom.runAtsScoringBtn = document.getElementById('run-ats-scoring-btn');
     dom.syncIncomingCvsBtn = document.getElementById('sync-incoming-cvs-btn');
+    dom.cvNotificationBanner = document.getElementById('cv-notification-banner');
+    dom.cvBannerTitle = document.getElementById('cv-banner-title');
+    dom.cvBannerDetail = document.getElementById('cv-banner-detail');
+    dom.cvBannerTime = document.getElementById('cv-banner-time');
 
     dom.applicantList = document.getElementById('applicant-list');
     dom.trainingGrid = document.getElementById('training-grid');
+    dom.trainingCatalogGrid = document.getElementById('training-catalog-grid');
     dom.onboardingGrid = document.getElementById('onboarding-grid');
     dom.toastStack = document.getElementById('toast-stack');
   }
@@ -65,6 +71,12 @@
   }
 
   async function processAndScoreApplicant({ applicantId, name, phone, roleApplied, source, cvText }) {
+    if (dom.cvNotificationBanner) {
+      dom.cvNotificationBanner.hidden = false;
+      dom.cvBannerTitle.textContent = `${name} — ${roleApplied || Config.defaultRubric.targetRole}`;
+      dom.cvBannerDetail.textContent = `CV received via ${source || 'PARTNER_API'} (${phone || 'No phone'}). Analyzing skills & ATS score...`;
+      dom.cvBannerTime.textContent = new Date().toLocaleTimeString();
+    }
     showToast(
       'CV Received',
       `Incoming CV for ${name} received via API. Starting AI analysis...`,
@@ -161,26 +173,113 @@
 
   async function loadCandidatesFromBackend() {
     if (!Config.externalAdminApiUrl) return 0;
-    const rows = await bridge.fetchIncomingCvsFromApi();
-    if (!Array.isArray(rows)) return 0;
-    state.applicants = rows.map(mapBackendCandidate);
-    state.applicants.sort((a, b) => b.atsScore - a.atsScore);
+    const [rows, staffRows] = await Promise.all([
+      bridge.fetchIncomingCvsFromApi(),
+      bridge.fetchStaffFromApi().catch(() => [])
+    ]);
+    if (Array.isArray(rows)) {
+      state.applicants = rows.map(mapBackendCandidate);
+      state.applicants.sort((a, b) => b.atsScore - a.atsScore);
+    }
+    if (Array.isArray(staffRows)) {
+      state.staff = staffRows;
+    }
     renderAll();
     return state.applicants.length;
+  }
+
+  function getUnifiedOnboardedStaff() {
+    const onboardedCandidates = state.applicants.filter((a) => a.status === 'ONBOARDED');
+    const onboardedCandidateIds = new Set(onboardedCandidates.map((c) => c.dbId).filter(Boolean));
+    const onboardedCandidateNames = new Set(
+      onboardedCandidates.map((c) => String(c.name || '').trim().toLowerCase())
+    );
+
+    const unified = [];
+    const seenCandidateIds = new Set();
+    const seenNames = new Set();
+
+    state.staff.forEach((s) => {
+      const nameKey = String(s.name || '').trim().toLowerCase();
+      if (s.onboarded_from_candidate_id) {
+        seenCandidateIds.add(s.onboarded_from_candidate_id);
+      }
+      if (nameKey) {
+        seenNames.add(nameKey);
+      }
+      const isNewHire =
+        Boolean(s.onboarded_from_candidate_id) ||
+        onboardedCandidateIds.has(s.onboarded_from_candidate_id) ||
+        onboardedCandidateNames.has(nameKey);
+
+      unified.push({
+        name: s.name,
+        employeeId: s.employee_code || `EMP-${s.id}`,
+        roleApplied: s.role || 'Staff Member',
+        department: s.department || '',
+        stageLabel: isNewHire ? 'New Hire · Karobar Hazri' : 'Registered in Karobar Hazri'
+      });
+    });
+
+    onboardedCandidates.forEach((c) => {
+      const nameKey = String(c.name || '').trim().toLowerCase();
+      if ((c.dbId && seenCandidateIds.has(c.dbId)) || (nameKey && seenNames.has(nameKey))) {
+        return;
+      }
+      unified.push({
+        name: c.name,
+        employeeId: c.employeeId || `EMP-${200 + (c.dbId || 0)}`,
+        roleApplied: c.roleApplied || 'Staff Member',
+        department: '',
+        stageLabel: 'New Hire · Karobar Hazri'
+      });
+    });
+
+    return unified;
   }
 
   function renderAll() {
     const trainingList = state.applicants.filter(
       (a) => a.status === 'APPROVED_FOR_TRAINING' || a.status === 'TRAINING_COMPLETED'
     );
-    const onboardedList = state.applicants.filter((a) => a.status === 'ONBOARDED');
+    const onboardedList = getUnifiedOnboardedStaff();
 
     dom.navStatsSummary.textContent =
       `${state.applicants.length} Screened · ${trainingList.length} Training · ${onboardedList.length} Onboarded`;
 
     renderApplicants();
     renderTraining(trainingList);
+    renderTrainingCatalog();
     renderOnboarded(onboardedList);
+  }
+
+  function renderTrainingCatalog() {
+    if (!dom.trainingCatalogGrid) return;
+    const categories = Object.values(SampleData.ROLE_TRAINING_CATEGORIES || {});
+    dom.trainingCatalogGrid.innerHTML = categories
+      .map(
+        (cat) => `
+        <article class="training-card">
+          <div>
+            <span class="eyebrow-pill eyebrow-pill--light" style="margin-bottom: 8px;">${escapeHtml(cat.category)}</span>
+            <h3 class="type-h3">${cat.modules.length} Video &amp; Quiz Modules</h3>
+          </div>
+          <div>
+            ${cat.modules
+              .map(
+                (mod) => `
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--divider-gray);">
+                  <span>🎬 ${escapeHtml(mod.title)}</span>
+                  <span style="color: var(--secondary-text); white-space: nowrap; margin-left: 8px;">${escapeHtml(mod.duration)} · ${escapeHtml(mod.platform)}</span>
+                </div>
+              `
+              )
+              .join('')}
+          </div>
+        </article>
+      `
+      )
+      .join('');
   }
 
   function renderApplicants() {
@@ -259,27 +358,43 @@
 
     dom.trainingGrid.innerHTML = list
       .map((cand) => {
+        const track = SampleData.getTrainingForRole(cand.roleApplied);
         const doneCount = cand.trainingDays.filter(Boolean).length;
-        const daysHtml = SampleData.TRAINING_CURRICULUM.map(
-          (mod, idx) => `
+        const daysHtml = track.modules
+          .map(
+            (mod, idx) => `
             <button
               type="button"
               class="day-pill ${cand.trainingDays[idx] ? 'is-done' : ''}"
               data-toggle-day="${escapeHtml(cand.applicantId)}:${idx}"
-              title="${escapeHtml(mod.title)}"
+              title="${escapeHtml(mod.title)} (${escapeHtml(mod.duration)} · ${escapeHtml(mod.platform)})"
             >
               M${mod.day}
             </button>
           `
-        ).join('');
+          )
+          .join('');
+
+        const modulesListHtml = track.modules
+          .map(
+            (mod, idx) => `
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--divider-gray);">
+              <span>${cand.trainingDays[idx] ? '✅' : '🎬'} ${escapeHtml(mod.title)}</span>
+              <span style="color: var(--secondary-text); white-space: nowrap; margin-left: 8px;">${escapeHtml(mod.duration)} · ${escapeHtml(mod.platform)}</span>
+            </div>
+          `
+          )
+          .join('');
 
         return `
           <article class="training-card">
             <div>
+              <span class="eyebrow-pill eyebrow-pill--light" style="margin-bottom: 8px;">${escapeHtml(track.category)}</span>
               <h3 class="type-h3">${escapeHtml(cand.name)}</h3>
               <p class="type-caption">${escapeHtml(cand.roleApplied)} · ${doneCount}/7 Modules Completed</p>
             </div>
             <div class="day-checklist">${daysHtml}</div>
+            <div style="max-height: 170px; overflow-y: auto;">${modulesListHtml}</div>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
               ${
                 doneCount < 7
@@ -312,11 +427,11 @@
         (emp) => `
         <article class="surface-card surface-card--white">
           <span class="eyebrow-pill eyebrow-pill--light" style="margin-bottom: 12px;">
-            Registered in Karobar Hazri
+            ${escapeHtml(emp.stageLabel || 'Registered in Karobar Hazri')}
           </span>
           <h3 class="type-h3">${escapeHtml(emp.name)}</h3>
           <p class="type-caption" style="margin-top: 4px;">
-            ID: <strong>${escapeHtml(emp.employeeId)}</strong> · ${escapeHtml(emp.roleApplied)}
+            ID: <strong>${escapeHtml(emp.employeeId)}</strong> · ${escapeHtml(emp.roleApplied)}${emp.department ? ` · ${escapeHtml(emp.department)}` : ''}
           </p>
         </article>
       `
@@ -409,7 +524,7 @@
             if (result && result.payload && result.payload.employeeId) {
               cand.employeeId = result.payload.employeeId;
             }
-            renderAll();
+            await loadCandidatesFromBackend().catch(() => renderAll());
             showToast(
               'Onboarded & Synced',
               `${cand.name} (${cand.employeeId}) registered in Karobar Hazri & Neon DB.`,

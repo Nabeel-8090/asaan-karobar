@@ -81,6 +81,23 @@
           </button>
         </div>
 
+        <!-- Incoming CV Notification Banner (Top) -->
+        <div
+          id="cv-notification-banner"
+          class="dark-card"
+          style="margin-bottom: 24px; padding: 16px 24px; border-color: rgba(71, 165, 250, 0.5); background: rgba(0, 100, 224, 0.16);"
+          hidden
+        >
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+            <div>
+              <span class="eyebrow-pill eyebrow-pill--dark" style="margin-bottom: 6px;">New CV Received</span>
+              <div class="type-h3" id="cv-banner-title">Incoming Candidate</div>
+              <div class="type-caption" id="cv-banner-detail">Waiting for incoming CV...</div>
+            </div>
+            <span class="type-small" id="cv-banner-time" style="color: #B8C2CC;">Just now</span>
+          </div>
+        </div>
+
         <div class="hiring-layout">
           <!-- Left: Automated ATS Scoring -->
           <div class="dark-card">
@@ -122,6 +139,16 @@
 
         <div class="training-grid" id="training-grid">
           <!-- Populated by js/app.js -->
+        </div>
+
+        <div style="margin-top: 48px;">
+          <h3 class="type-h1" style="font-size: 28px; margin-bottom: 8px;">Course Catalog by Job Category</h3>
+          <p class="type-caption" style="margin-bottom: 24px;">
+            Role-specific video tutorials and assessments assigned automatically when a candidate enters Training.
+          </p>
+          <div class="training-grid" id="training-catalog-grid">
+            <!-- Populated by js/app.js -->
+          </div>
         </div>
       </div>
     </section>

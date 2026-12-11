@@ -15,6 +15,14 @@
 
     async scoreCv({ applicantName, roleApplied, cvText, rubric, apiKey }) {
       const activeKey = (apiKey || this.config.geminiApiKey || '').trim();
+      const roleMap = this.config.roleRubrics || {};
+      const matchedRoleKey = Object.keys(roleMap).find((k) =>
+        (roleApplied || '').toLowerCase().includes(k.split(' ')[0].toLowerCase())
+      );
+      const effectiveRubric = matchedRoleKey
+        ? { ...rubric, targetRole: matchedRoleKey, requiredSkills: roleMap[matchedRoleKey] }
+        : rubric;
+
       const modelChain = [
         this.config.defaultGeminiModel || 'gemini-3.5-flash-lite',
         'gemini-3.1-flash-lite',
@@ -28,7 +36,7 @@
               applicantName,
               roleApplied,
               cvText,
-              rubric,
+              rubric: effectiveRubric,
               apiKey: activeKey,
               model
             });
@@ -38,7 +46,7 @@
         }
       }
 
-      return this._scoreLocally({ applicantName, roleApplied, cvText, rubric });
+      return this._scoreLocally({ applicantName, roleApplied, cvText, rubric: effectiveRubric });
     }
 
     async _scoreWithGemini({ applicantName, roleApplied, cvText, rubric, apiKey, model }) {
