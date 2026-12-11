@@ -1,9 +1,9 @@
 /**
- * AI ATS Scoring Service
+ * AI ATS & Skill Extraction Service
  *
- * Uses Gemini 3.5 Flash Lite (15 RPM, 250K TPM, 500 RPD) when an API key is provided.
- * Automatically falls back to a local deterministic ATS rubric scorer if no key is set.
- * Note: Per Hackathon Rule #3, AI only scores and recommends — Admin always approves/rejects.
+ * Uses Gemini 3.5 Flash Lite (15 RPM, 250K TPM, 500 RPD) to extract structured
+ * skills, experience, strengths, and ATS score from CVs arriving via API.
+ * Falls back to local skill & rubric extraction if no API key is configured.
  */
 (function (global) {
   'use strict';
@@ -28,7 +28,7 @@
             model: activeModel
           });
         } catch (err) {
-          console.warn('[AtsScoringService] Gemini API failed, using local ATS fallback:', err);
+          console.warn('[AtsScoringService] Gemini API failed, using local fallback:', err);
         }
       }
 
@@ -38,17 +38,26 @@
     async _scoreWithGemini({ applicantName, roleApplied, cvText, rubric, apiKey, model }) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const prompt = [
-        'You are an ATS (Applicant Tracking System) evaluator for a Pakistani SMB.',
+        'You are an expert HR & ATS AI analyzing a candidate CV for a business.',
         `Target Role: ${rubric.targetRole}`,
         `Required Skills: ${rubric.requiredSkills.join(', ')}`,
         `Passing ATS Score: ${rubric.passingAtsScore}/100`,
         `Applicant Name: ${applicantName}`,
         `Applied Role: ${roleApplied}`,
         'CV Content:',
-        cvText.slice(0, 6000),
+        cvText.slice(0, 7000),
         '',
-        'Return ONLY valid JSON with keys:',
-        '{ "atsScore": number (0-100), "matchedSkills": string[], "missingSkills": string[], "recommendation": "STRONG_FIT" | "REVIEW" | "LOW_FIT", "summary": string (max 2 sentences) }'
+        'Extract meaningful information and return ONLY valid JSON with these exact keys:',
+        '{',
+        '  "atsScore": number (0-100),',
+        '  "experienceYears": number,',
+        '  "extractedSkills": string[] (all relevant skills found in the CV),',
+        '  "matchedSkills": string[] (skills matching required skills),',
+        '  "missingSkills": string[] (required skills not found),',
+        '  "strengths": string[] (2-3 concise strengths),',
+        '  "recommendation": "STRONG_FIT" | "REVIEW" | "LOW_FIT",',
+        '  "summary": string (2 concise sentences assessing fit)',
+        '}'
       ].join('\n');
 
       const res = await fetch(endpoint, {
@@ -74,9 +83,14 @@
       const score = Math.max(0, Math.min(100, Math.round(Number(parsed.atsScore) || 0)));
       return {
         atsScore: score,
+        experienceYears: Number(parsed.experienceYears) || 0,
+        extractedSkills: Array.isArray(parsed.extractedSkills) ? parsed.extractedSkills : [],
         matchedSkills: Array.isArray(parsed.matchedSkills) ? parsed.matchedSkills : [],
         missingSkills: Array.isArray(parsed.missingSkills) ? parsed.missingSkills : [],
-        recommendation: parsed.recommendation || (score >= rubric.passingAtsScore ? 'STRONG_FIT' : score >= 50 ? 'REVIEW' : 'LOW_FIT'),
+        strengths: Array.isArray(parsed.strengths) ? parsed.strengths : [],
+        recommendation:
+          parsed.recommendation ||
+          (score >= rubric.passingAtsScore ? 'STRONG_FIT' : score >= 50 ? 'REVIEW' : 'LOW_FIT'),
         summary: parsed.summary || 'Evaluated against company ATS rubric.',
         engine: `Gemini (${model})`
       };
@@ -100,8 +114,11 @@
 
       return {
         atsScore,
+        experienceYears: years,
+        extractedSkills: matchedSkills,
         matchedSkills,
         missingSkills,
+        strengths: matchedSkills.length ? [`Strong in ${matchedSkills.slice(0, 3).join(', ')}`] : ['General background'],
         recommendation,
         summary: `Matched ${matchedSkills.length}/${skills.length} required skills${years ? ` with ${years}+ yrs experience` : ''}. Pending Admin approval.`,
         engine: 'Local ATS Rubric Engine'

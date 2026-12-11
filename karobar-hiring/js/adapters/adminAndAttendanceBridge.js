@@ -22,6 +22,15 @@
       return () => this._listeners.delete(fn);
     }
 
+    async fetchIncomingCvsFromApi() {
+      if (!this.config.externalAdminApiUrl) {
+        return [];
+      }
+      const res = await fetch(`${this.config.externalAdminApiUrl}/hiring/incoming-cvs`);
+      if (!res.ok) throw new Error(`Incoming CV API HTTP ${res.status}`);
+      return await res.json();
+    }
+
     _emit(event, payload) {
       const envelope = {
         schemaVersion: '1.0.0',

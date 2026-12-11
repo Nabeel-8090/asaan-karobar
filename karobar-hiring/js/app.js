@@ -1,5 +1,5 @@
 /**
- * Karobar People — Hiring, 7-Day Training & Onboarding Controller
+ * Karobar People — Tabbed Hiring, Training & Onboarding Controller
  */
 (function (global) {
   'use strict';
@@ -7,6 +7,7 @@
   const { Config, SampleData, atsService, bridge } = global.KarobarHiring;
 
   const state = {
+    activeTab: 'hiring',
     applicants: [],
     nextEmpNum: 2001
   };
@@ -14,27 +15,36 @@
   const dom = {};
 
   function cacheDom() {
-    dom.statApplicants = document.getElementById('stat-applicants');
-    dom.statTraining = document.getElementById('stat-training');
-    dom.statOnboarded = document.getElementById('stat-onboarded');
+    dom.tabButtons = document.querySelectorAll('[data-tab-target]');
+    dom.tabPanels = {
+      hiring: document.getElementById('tab-hiring'),
+      training: document.getElementById('tab-training'),
+      onboarding: document.getElementById('tab-onboarding')
+    };
+    dom.navStatsSummary = document.getElementById('nav-stats-summary');
 
     dom.geminiApiKeyInput = document.getElementById('gemini-api-key-input');
     dom.geminiModelSelect = document.getElementById('gemini-model-select');
+    dom.adminApiUrlInput = document.getElementById('admin-api-url-input');
     dom.saveAiConfigBtn = document.getElementById('save-ai-config-btn');
-
-    dom.cvIntakeForm = document.getElementById('cv-intake-form');
-    dom.appName = document.getElementById('app-name');
-    dom.appPhone = document.getElementById('app-phone');
-    dom.appRole = document.getElementById('app-role');
-    dom.appSource = document.getElementById('app-source');
-    dom.appCvFile = document.getElementById('app-cv-file');
-    dom.appCvText = document.getElementById('app-cv-text');
-    dom.scoreCvBtn = document.getElementById('score-cv-btn');
+    dom.syncIncomingCvsBtn = document.getElementById('sync-incoming-cvs-btn');
 
     dom.applicantList = document.getElementById('applicant-list');
     dom.trainingGrid = document.getElementById('training-grid');
     dom.onboardingGrid = document.getElementById('onboarding-grid');
     dom.toastStack = document.getElementById('toast-stack');
+  }
+
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    dom.tabButtons.forEach((btn) => {
+      const isActive = btn.dataset.tabTarget === tabName;
+      btn.className = isActive ? 'btn btn-primary' : 'btn btn-secondary';
+      btn.setAttribute('aria-selected', String(isActive));
+    });
+    Object.entries(dom.tabPanels).forEach(([key, panel]) => {
+      if (panel) panel.hidden = key !== tabName;
+    });
   }
 
   function escapeHtml(val) {
@@ -57,14 +67,7 @@
     setTimeout(() => el.remove(), 4000);
   }
 
-  function updateBridgeInspector(envelope) {
-    if (!envelope) return;
-    dom.bridgeEventName.textContent = envelope.event;
-    dom.bridgeTargetName.textContent = `Target: ${envelope.target}`;
-    dom.bridgePayloadJson.textContent = JSON.stringify(envelope, null, 2);
-  }
-
-  async function processAndScoreApplicant({ name, phone, roleApplied, source, cvText }) {
+  async function processAndScoreApplicant({ applicantId, name, phone, roleApplied, source, cvText }) {
     const ats = await atsService.scoreCv({
       applicantName: name,
       roleApplied,
@@ -75,15 +78,18 @@
     });
 
     const applicant = {
-      applicantId: `APP-${Date.now().toString(36).toUpperCase().slice(-5)}`,
+      applicantId: applicantId || `APP-${Date.now().toString(36).toUpperCase().slice(-5)}`,
       name,
       phone: phone || 'N/A',
-      roleApplied,
-      source: source || 'DIRECT_WEB',
+      roleApplied: roleApplied || Config.defaultRubric.targetRole,
+      source: source || 'PARTNER_API',
       cvText,
       atsScore: ats.atsScore,
+      experienceYears: ats.experienceYears,
+      extractedSkills: ats.extractedSkills,
       matchedSkills: ats.matchedSkills,
       missingSkills: ats.missingSkills,
+      strengths: ats.strengths,
       recommendation: ats.recommendation,
       summary: ats.summary,
       engine: ats.engine,
@@ -99,10 +105,11 @@
     await bridge.sendScoredApplicantToAdmin(applicant);
     renderAll();
     showToast(
-      `Scored ${applicant.name}: ${applicant.atsScore}/100`,
-      `Sent to Admin Website (${applicant.engine})`,
+      `Analyzed ${applicant.name}: ${applicant.atsScore}/100`,
+      `Skills extracted via ${applicant.engine}`,
       'success'
     );
+    return applicant;
   }
 
   function renderAll() {
@@ -111,9 +118,8 @@
     );
     const onboardedList = state.applicants.filter((a) => a.status === 'ONBOARDED');
 
-    dom.statApplicants.textContent = String(state.applicants.length);
-    dom.statTraining.textContent = String(trainingList.length);
-    dom.statOnboarded.textContent = String(onboardedList.length);
+    dom.navStatsSummary.textContent =
+      `${state.applicants.length} Screened · ${trainingList.length} Training · ${onboardedList.length} Onboarded`;
 
     renderApplicants();
     renderTraining(trainingList);
@@ -124,7 +130,11 @@
     if (state.applicants.length === 0) {
       dom.applicantList.innerHTML = `
         <div class="dark-card">
-          <p class="type-caption">No CVs submitted yet. Submit a CV or click "Simulate WhatsApp CV Batch".</p>
+          <h3 class="type-h3">Waiting for Incoming CVs</h3>
+          <p class="type-caption" style="margin-top: 6px;">
+            CVs sent from your teammate's module API (or via <code>KarobarHiring.receiveCvFromApi(...)</code>)
+            will be analyzed here for skills and ATS score.
+          </p>
         </div>
       `;
       return;
@@ -139,8 +149,9 @@
             ? 'ats-badge--review'
             : 'ats-badge--low';
 
-        const skillsHtml = (app.matchedSkills || [])
-          .slice(0, 6)
+        const skillsList = (app.extractedSkills && app.extractedSkills.length ? app.extractedSkills : app.matchedSkills) || [];
+        const skillsHtml = skillsList
+          .slice(0, 8)
           .map((s) => `<span class="skill-tag">${escapeHtml(s)}</span>`)
           .join('');
 
@@ -150,7 +161,7 @@
               <div>
                 <h3 class="type-h3">${escapeHtml(app.name)}</h3>
                 <div class="type-small" style="color: #9AA5B1; margin-top: 2px;">
-                  ${escapeHtml(app.roleApplied)} · ${escapeHtml(app.source)} · ${escapeHtml(app.phone)}
+                  ${escapeHtml(app.roleApplied)} · ${app.experienceYears || 0} yrs exp · ${escapeHtml(app.source)}
                 </div>
               </div>
               <span class="ats-badge ${badgeClass}">
@@ -183,7 +194,7 @@
     if (list.length === 0) {
       dom.trainingGrid.innerHTML = `
         <div class="surface-card" style="grid-column: 1 / -1;">
-          <p class="type-body">No candidates in training yet. Approve a candidate from Step 1 to unlock their 7-day training.</p>
+          <p class="type-body">No candidates in Training yet. Approve a candidate from the Hiring tab.</p>
         </div>
       `;
       return;
@@ -200,7 +211,7 @@
               data-toggle-day="${escapeHtml(cand.applicantId)}:${idx}"
               title="${escapeHtml(mod.title)}"
             >
-              D${mod.day}
+              M${mod.day}
             </button>
           `
         ).join('');
@@ -209,17 +220,17 @@
           <article class="training-card">
             <div>
               <h3 class="type-h3">${escapeHtml(cand.name)}</h3>
-              <p class="type-caption">${escapeHtml(cand.roleApplied)} · ${doneCount}/7 Days Completed</p>
+              <p class="type-caption">${escapeHtml(cand.roleApplied)} · ${doneCount}/7 Modules Completed</p>
             </div>
             <div class="day-checklist">${daysHtml}</div>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
               ${
                 doneCount < 7
                   ? `<button type="button" class="btn btn-secondary" data-complete-all-days="${escapeHtml(cand.applicantId)}">
-                      Complete All 7 Days
+                      Complete Training
                     </button>`
                   : `<button type="button" class="btn btn-primary" data-onboard-final="${escapeHtml(cand.applicantId)}">
-                      Admin Final Onboard → Attendance
+                      Final Onboard → Attendance
                     </button>`
               }
             </div>
@@ -233,7 +244,7 @@
     if (list.length === 0) {
       dom.onboardingGrid.innerHTML = `
         <div class="surface-card surface-card--white" style="grid-column: 1 / -1;">
-          <p class="type-body">Completed trainees approved by Admin appear here and auto-register in karobar-attendance.</p>
+          <p class="type-body">Onboarded staff appear here and auto-register in Karobar Hazri.</p>
         </div>
       `;
       return;
@@ -244,7 +255,7 @@
         (emp) => `
         <article class="surface-card surface-card--white">
           <span class="eyebrow-pill eyebrow-pill--light" style="margin-bottom: 12px;">
-            Registered in Attendance
+            Registered in Karobar Hazri
           </span>
           <h3 class="type-h3">${escapeHtml(emp.name)}</h3>
           <p class="type-caption" style="margin-top: 4px;">
@@ -257,43 +268,34 @@
   }
 
   function bindEvents() {
+    dom.tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tabTarget));
+    });
+
     dom.saveAiConfigBtn.addEventListener('click', () => {
       Config.geminiApiKey = dom.geminiApiKeyInput.value.trim();
       Config.defaultGeminiModel = dom.geminiModelSelect.value;
+      Config.externalAdminApiUrl = dom.adminApiUrlInput.value.trim() || null;
       showToast(
-        'AI Config Updated',
-        Config.geminiApiKey
-          ? `Using ${Config.defaultGeminiModel}`
-          : 'Using Local ATS Rubric Fallback',
+        'Configuration Saved',
+        Config.geminiApiKey ? `Using ${Config.defaultGeminiModel}` : 'Using Local ATS Fallback',
         'success'
       );
     });
 
-    dom.appCvFile.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const text = await file.text();
-      dom.appCvText.value = text.slice(0, 8000);
-    });
-
-    dom.cvIntakeForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = dom.appName.value.trim();
-      const cvText = dom.appCvText.value.trim();
-      if (!name || !cvText) return;
-
-      dom.scoreCvBtn.disabled = true;
-      dom.scoreCvBtn.textContent = 'Scoring with AI…';
-      await processAndScoreApplicant({
-        name,
-        phone: dom.appPhone.value.trim(),
-        roleApplied: dom.appRole.value.trim(),
-        source: dom.appSource.value,
-        cvText
-      });
-      dom.scoreCvBtn.disabled = false;
-      dom.scoreCvBtn.textContent = 'Analyze CV with AI ATS';
-      dom.cvIntakeForm.reset();
+    dom.syncIncomingCvsBtn.addEventListener('click', async () => {
+      try {
+        const incoming = await bridge.fetchIncomingCvsFromApi();
+        if (!incoming || incoming.length === 0) {
+          showToast('No New CVs', 'Configure Teammate API URL or push via receiveCvFromApi().', 'info');
+          return;
+        }
+        for (const cv of incoming) {
+          await processAndScoreApplicant(cv);
+        }
+      } catch (err) {
+        showToast('API Sync Error', err.message, 'info');
+      }
     });
 
     dom.applicantList.addEventListener('click', (e) => {
@@ -303,7 +305,7 @@
       if (cand) {
         cand.status = 'APPROVED_FOR_TRAINING';
         renderAll();
-        showToast('Admin Approved', `${cand.name} moved to 7-Day Training.`, 'success');
+        showToast('Approved', `${cand.name} moved to Training.`, 'success');
       }
     });
 
@@ -333,7 +335,7 @@
           cand.status = 'TRAINING_COMPLETED';
           await bridge.notifyAdminTrainingCompleted(cand);
           renderAll();
-          showToast('7-Day Training Done', `Completion sent to Admin Website for ${cand.name}.`, 'success');
+          showToast('Training Completed', `Notified Admin Website for ${cand.name}.`, 'success');
         }
         return;
       }
@@ -348,7 +350,7 @@
           renderAll();
           showToast(
             'Onboarded & Synced',
-            `${cand.name} (${cand.employeeId}) auto-registered in Attendance.`,
+            `${cand.name} (${cand.employeeId}) registered in Karobar Hazri.`,
             'success'
           );
         }
@@ -359,7 +361,11 @@
   function bootstrap() {
     cacheDom();
     bindEvents();
+    switchTab('hiring');
     renderAll();
+
+    // Public API hook for incoming CVs from partner module
+    global.KarobarHiring.receiveCvFromApi = processAndScoreApplicant;
   }
 
   document.addEventListener('DOMContentLoaded', bootstrap);
