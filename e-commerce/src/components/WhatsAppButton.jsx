@@ -1,9 +1,8 @@
-export const WHATSAPP_NUMBER_DISPLAY = '+92 312 3849095';
-const WHATSAPP_NUMBER_DIGITS = '923123849095';
+export const WHATSAPP_NUMBER_DISPLAY = 'WhatsApp Group';
+const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/KJgOsdj0IM22Vw4fgPvh1c';
 
-export function buildWhatsAppUrl(message = 'Hello NEON E-Commerce! I need assistance with my order.') {
-  const encoded = message ? `?text=${encodeURIComponent(message)}` : '';
-  return `https://wa.me/${WHATSAPP_NUMBER_DIGITS}${encoded}`;
+export function buildWhatsAppUrl(_message = '') {
+  return WHATSAPP_GROUP_URL;
 }
 
 export function WhatsAppIcon({ size = 20 }) {
@@ -31,8 +30,8 @@ export default function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       className="whatsapp-fab"
-      aria-label={`Chat on WhatsApp (${WHATSAPP_NUMBER_DISPLAY})`}
-      title={`WhatsApp: ${WHATSAPP_NUMBER_DISPLAY}`}
+      aria-label="Join NEON WhatsApp Group"
+      title="Join NEON WhatsApp Group"
     >
       <WhatsAppIcon size={20} />
       <span className="whatsapp-fab-label">WhatsApp</span>

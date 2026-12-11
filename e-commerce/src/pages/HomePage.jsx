@@ -9,6 +9,11 @@ import { useCart } from '../context/CartContext.jsx';
 export default function HomePage() {
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [electronicsProducts, setElectronicsProducts] = useState([]);
+  const [departmentImages, setDepartmentImages] = useState({
+    stationery: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=1000&q=85',
+    kitchen: '',
+    decor: '',
+  });
   const [totalProducts, setTotalProducts] = useState(0);
   const [error, setError] = useState('');
   const { addItem } = useCart();
@@ -17,18 +22,34 @@ export default function HomePage() {
     Promise.all([
       api.products({ page: 1, limit: 6, sort: 'featured' }),
       api.products({ category: 'Electronics & Audio', page: 1, limit: 3, sort: 'featured' }),
+      api.products({ category: 'Kitchen & Dining', page: 1, limit: 1, sort: 'featured' }),
+      api.products({ category: 'Room Decor', page: 1, limit: 1, sort: 'featured' }),
+      api.products({ category: 'Stationery', page: 1, limit: 1, sort: 'featured' }),
     ])
-      .then(([allData, electronicsData]) => {
+      .then(([allData, electronicsData, kitchenData, decorData, stationeryData]) => {
         setFeaturedProducts((allData.products || []).slice(0, 3));
         setTotalProducts(allData.total || 200);
         setElectronicsProducts((electronicsData.products || []).slice(0, 3));
+        setDepartmentImages({
+          stationery:
+            stationeryData.products?.[0]?.images?.[0]
+            || 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=1000&q=85',
+          kitchen: kitchenData.products?.[0]?.images?.[0] || '',
+          decor: decorData.products?.[0]?.images?.[0] || '',
+        });
       })
       .catch((reason) => setError(reason.message));
   }, []);
 
   const heroImage =
     electronicsProducts[2]?.images?.[0]
-    || 'https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/1.webp';
+    || electronicsProducts[0]?.images?.[0]
+    || '';
+  const featureImage =
+    electronicsProducts[1]?.images?.[0]
+    || electronicsProducts[0]?.images?.[0]
+    || '';
+  const electronicsDeptImage = electronicsProducts[0]?.images?.[0] || '';
 
   return (
     <>
@@ -48,10 +69,12 @@ export default function HomePage() {
         <div className="hero-visual" aria-label="NEON Store featured electronics and essentials">
           <div className="hero-orbit orbit-one" />
           <div className="hero-orbit orbit-two" />
-          <img
-            src={heroImage}
-            alt="NEON Store audio headphones and electronics"
-          />
+          {heroImage && (
+            <img
+              src={heroImage}
+              alt="NEON Store audio headphones and electronics"
+            />
+          )}
           <div className="hero-product-label"><span>01 / ELECTRONICS &amp; MORE</span><strong>Designed for daily life.</strong></div>
         </div>
       </section>
@@ -77,11 +100,13 @@ export default function HomePage() {
 
       <section className="dark-feature">
         <div className="dark-feature-image">
-          <img
-            src="https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/1.webp"
-            alt="Wireless headphones, Bluetooth speakers, and desk electronics"
-            loading="lazy"
-          />
+          {featureImage && (
+            <img
+              src={featureImage}
+              alt="Wireless headphones, Bluetooth speakers, and desk electronics"
+              loading="lazy"
+            />
+          )}
           <span className="image-index">NEON TECH 01</span>
         </div>
         <div className="dark-feature-copy">
@@ -113,22 +138,28 @@ export default function HomePage() {
         </div>
         <div className="category-cards category-cards-4">
           <Link to="/shop?category=Electronics%20%26%20Audio" className="category-card category-pens">
-            <img src="https://cdn.dummyjson.com/product-images/mobile-accessories/apple-homepod-mini-cosmic-grey/1.webp" alt="Smart speaker and audio electronics" loading="lazy" />
+            {electronicsDeptImage && (
+              <img src={electronicsDeptImage} alt="Smart speaker and audio electronics" loading="lazy" />
+            )}
             <span className="category-overlay" />
             <span className="category-copy"><span>SPEAKERS, MICE, KEYBOARDS &amp; HEADPHONES</span><strong>Electronics &amp; Audio</strong><span>Explore 50 items <ArrowRight size={15} /></span></span>
           </Link>
           <Link to="/shop?category=Stationery" className="category-card category-desk">
-            <img src="https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=1000&q=85" alt="Stationery pens and notebooks" loading="lazy" />
+            <img src={departmentImages.stationery} alt="Stationery pens and notebooks" loading="lazy" />
             <span className="category-overlay" />
             <span className="category-copy"><span>PENS, REGISTERS &amp; DRAFTING TOOLS</span><strong>Stationery</strong><span>Explore 40 items <ArrowRight size={15} /></span></span>
           </Link>
           <Link to="/shop?category=Kitchen%20%26%20Dining" className="category-card category-kitchen">
-            <img src="https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/1.webp" alt="Modern kitchen appliances and mugs" loading="lazy" />
+            {departmentImages.kitchen && (
+              <img src={departmentImages.kitchen} alt="Modern kitchen appliances and mugs" loading="lazy" />
+            )}
             <span className="category-overlay" />
             <span className="category-copy"><span>APPLIANCES, MUGS &amp; COOKWARE</span><strong>Kitchen &amp; Dining</strong><span>Explore 40 items <ArrowRight size={15} /></span></span>
           </Link>
           <Link to="/shop?category=Room%20Decor" className="category-card category-decor">
-            <img src="https://cdn.dummyjson.com/product-images/home-decoration/table-lamp/1.webp" alt="Ambient lamps, vases, and room decor" loading="lazy" />
+            {departmentImages.decor && (
+              <img src={departmentImages.decor} alt="Ambient lamps, vases, and room decor" loading="lazy" />
+            )}
             <span className="category-overlay" />
             <span className="category-copy"><span>LAMPS, VASES, CLOCKS &amp; PLANTERS</span><strong>Room Decor</strong><span>Explore 35 items <ArrowRight size={15} /></span></span>
           </Link>
