@@ -18,7 +18,7 @@ import {
 const API = (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL || '/api';
 
 const FALLBACK_IMAGE =
-  '/product-assets/electronics-and-audio/neon-pulse-360-portable-bluetooth-speaker-matte-black.webp';
+  '/product-assets/electronics-and-audio/neon-pulse-360-portable-bluetooth-speaker-matte-black.jpg';
 
 function resolveProductImage(url?: string): string {
   if (!url) return FALLBACK_IMAGE;
@@ -26,8 +26,7 @@ function resolveProductImage(url?: string): string {
     /(?:amazonaws\.com\/(?:[^/]+\/)?|\/api\/product-assets\/|\/product-assets\/|s3-assets\/)((?:electronics-and-audio|everyday-and-lifestyle|kitchen-and-dining|room-decor|stationery)\/[^?#]+)/i
   );
   if (match?.[1]) {
-    const relPath = match[1].replace(/\.(jpg|jpeg|png)$/i, '.webp');
-    return `/product-assets/${relPath}`;
+    return `/product-assets/${match[1]}`;
   }
   return url;
 }
