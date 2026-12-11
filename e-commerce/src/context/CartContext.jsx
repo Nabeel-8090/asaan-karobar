@@ -24,7 +24,7 @@ export function CartProvider({ children }) {
     const existing = items.find((item) => item.product.id === product.id);
     update(existing
       ? items.map((item) => item.product.id === product.id
-        ? { ...item, quantity: Math.min(item.quantity + quantity, product.stock) }
+        ? { ...item, product, quantity: Math.min(item.quantity + quantity, product.stock) }
         : item)
       : [...items, { product, quantity: Math.min(quantity, product.stock) }]);
   }

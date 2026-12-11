@@ -30,7 +30,7 @@ export default function CartPage() {
           {items.map(({ product, quantity }) => (
             <article className="cart-item" key={product.id}>
               <Link to={`/products/${product.slug}`} className={`cart-item-image accent-${product.accent || 'neutral'}`}>
-                <img src={product.images[0]} alt={product.title} />
+                {product.images?.[0] && <img src={product.images[0]} alt={product.title} />}
               </Link>
               <div className="cart-item-details">
                 <p className="eyebrow">{product.category}</p>

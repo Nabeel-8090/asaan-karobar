@@ -76,7 +76,7 @@ export default function CheckoutPage() {
           <div className="checkout-products">
             {items.map(({ product, quantity }) => (
               <div className="checkout-product" key={product.id}>
-                <div className={`checkout-product-image accent-${product.accent || 'neutral'}`}><img src={product.images[0]} alt="" /><span>{quantity}</span></div>
+                <div className={`checkout-product-image accent-${product.accent || 'neutral'}`}>{product.images?.[0] && <img src={product.images[0]} alt="" />}<span>{quantity}</span></div>
                 <div><strong>{product.title}</strong><span>{money(product.price)}</span></div>
               </div>
             ))}

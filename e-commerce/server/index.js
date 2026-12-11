@@ -421,7 +421,7 @@ app.get('/api/products/:id/reviews', (req, res) => {
   res.json({ reviews });
 });
 
-app.post('/api/products/:id/reviews', (req, res, next) => {
+app.post('/api/products/:id/reviews', async (req, res, next) => {
   try {
     const product = readData('products').find((entry) => entry.id === req.params.id);
     if (!product) {
@@ -454,7 +454,8 @@ app.post('/api/products/:id/reviews', (req, res, next) => {
     const productIndex = products.findIndex((entry) => entry.id === product.id);
     products[productIndex] = product;
     writeData('products', products);
-    res.status(201).json({ review, product });
+    const hydratedProduct = await hydrateProductImages(product);
+    res.status(201).json({ review, product: hydratedProduct });
   } catch (error) {
     next(error);
   }

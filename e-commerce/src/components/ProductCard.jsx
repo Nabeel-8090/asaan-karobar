@@ -7,7 +7,7 @@ export default function ProductCard({ product, onAdd }) {
   return (
     <article className={`product-card accent-${product.accent || 'neutral'}`}>
       <Link to={`/products/${product.slug}`} className="product-card-image" aria-label={`View ${product.title}`}>
-        <img src={product.images[0]} alt={product.title} loading="lazy" />
+        {product.images?.[0] && <img src={product.images[0]} alt={product.title} loading="lazy" />}
         {product.featured && <span className="product-badge">Bestseller</span>}
         <span className="product-open" aria-hidden="true"><ArrowUpRight size={18} /></span>
       </Link>

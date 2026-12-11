@@ -20,6 +20,7 @@ export default function ProductPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError('');
     api.product(slug)
       .then(async ({ product: data }) => {
         const { reviews: productReviews } = await api.reviews(data.id);
@@ -29,7 +30,9 @@ export default function ProductPage() {
           setQuantity(1);
         }
       })
-      .catch((reason) => setError(reason.message))
+      .catch((reason) => {
+        if (active) setError(reason.message);
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [slug]);
@@ -64,7 +67,7 @@ export default function ProductPage() {
       <div className="breadcrumbs"><Link to="/shop"><ArrowLeft size={15} /> Shop</Link><span>/</span><span>{product.title}</span></div>
       <section className="product-detail">
         <div className={`product-detail-image accent-${product.accent || 'neutral'}`}>
-          <img src={product.images[0]} alt={product.title} />
+          {product.images?.[0] && <img src={product.images[0]} alt={product.title} />}
           <span className="product-image-number">01 / PRODUCT</span>
         </div>
         <div className="product-detail-copy">
@@ -78,9 +81,9 @@ export default function ProductPage() {
           </p>
           <div className="purchase-row">
             <div className="quantity-picker" aria-label="Quantity">
-              <button type="button" aria-label="Decrease quantity" onClick={() => setQuantity(Math.max(1, quantity - 1))}><Minus size={16} /></button>
+              <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))}><Minus size={16} /></button>
               <span>{quantity}</span>
-              <button type="button" aria-label="Increase quantity" onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}><Plus size={16} /></button>
+              <button type="button" aria-label="Increase quantity" disabled={product.stock < 1 || quantity >= product.stock} onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}><Plus size={16} /></button>
             </div>
             <button
               type="button"

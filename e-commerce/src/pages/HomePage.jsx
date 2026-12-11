@@ -9,8 +9,9 @@ import { useCart } from '../context/CartContext.jsx';
 export default function HomePage() {
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [electronicsProducts, setElectronicsProducts] = useState([]);
+  const [electronicsHighlightPool, setElectronicsHighlightPool] = useState([]);
   const [departmentImages, setDepartmentImages] = useState({
-    stationery: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=1000&q=85',
+    stationery: '',
     kitchen: '',
     decor: '',
   });
@@ -20,20 +21,20 @@ export default function HomePage() {
 
   useEffect(() => {
     Promise.all([
-      api.products({ page: 1, limit: 6, sort: 'featured' }),
-      api.products({ category: 'Electronics & Audio', page: 1, limit: 3, sort: 'featured' }),
-      api.products({ category: 'Kitchen & Dining', page: 1, limit: 1, sort: 'featured' }),
-      api.products({ category: 'Room Decor', page: 1, limit: 1, sort: 'featured' }),
-      api.products({ category: 'Stationery', page: 1, limit: 1, sort: 'featured' }),
+      api.products({ page: 1, limit: 3, sort: 'featured' }),
+      api.products({ category: 'Electronics & Audio', page: 1, limit: 6, sort: 'featured' }),
+      api.products({ category: 'Kitchen & Dining', page: 3, limit: 1, sort: 'featured' }),
+      api.products({ category: 'Room Decor', page: 2, limit: 1, sort: 'featured' }),
+      api.products({ category: 'Stationery', page: 2, limit: 1, sort: 'featured' }),
     ])
       .then(([allData, electronicsData, kitchenData, decorData, stationeryData]) => {
+        const elecAll = electronicsData.products || [];
         setFeaturedProducts((allData.products || []).slice(0, 3));
         setTotalProducts(allData.total || 200);
-        setElectronicsProducts((electronicsData.products || []).slice(0, 3));
+        setElectronicsProducts(elecAll.slice(0, 3));
+        setElectronicsHighlightPool(elecAll);
         setDepartmentImages({
-          stationery:
-            stationeryData.products?.[0]?.images?.[0]
-            || 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=1000&q=85',
+          stationery: stationeryData.products?.[0]?.images?.[0] || '',
           kitchen: kitchenData.products?.[0]?.images?.[0] || '',
           decor: decorData.products?.[0]?.images?.[0] || '',
         });
@@ -42,14 +43,17 @@ export default function HomePage() {
   }, []);
 
   const heroImage =
-    electronicsProducts[2]?.images?.[0]
-    || electronicsProducts[0]?.images?.[0]
+    electronicsHighlightPool[3]?.images?.[0]
+    || electronicsHighlightPool[0]?.images?.[0]
     || '';
   const featureImage =
-    electronicsProducts[1]?.images?.[0]
-    || electronicsProducts[0]?.images?.[0]
+    electronicsHighlightPool[4]?.images?.[0]
+    || electronicsHighlightPool[1]?.images?.[0]
     || '';
-  const electronicsDeptImage = electronicsProducts[0]?.images?.[0] || '';
+  const electronicsDeptImage =
+    electronicsHighlightPool[5]?.images?.[0]
+    || electronicsHighlightPool[2]?.images?.[0]
+    || '';
 
   return (
     <>
@@ -145,7 +149,9 @@ export default function HomePage() {
             <span className="category-copy"><span>SPEAKERS, MICE, KEYBOARDS &amp; HEADPHONES</span><strong>Electronics &amp; Audio</strong><span>Explore 50 items <ArrowRight size={15} /></span></span>
           </Link>
           <Link to="/shop?category=Stationery" className="category-card category-desk">
-            <img src={departmentImages.stationery} alt="Stationery pens and notebooks" loading="lazy" />
+            {departmentImages.stationery && (
+              <img src={departmentImages.stationery} alt="Stationery pens and notebooks" loading="lazy" />
+            )}
             <span className="category-overlay" />
             <span className="category-copy"><span>PENS, REGISTERS &amp; DRAFTING TOOLS</span><strong>Stationery</strong><span>Explore 40 items <ArrowRight size={15} /></span></span>
           </Link>
