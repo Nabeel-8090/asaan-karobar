@@ -82,33 +82,14 @@
         </div>
 
         <div class="hiring-layout">
-          <!-- Left: AI Model & API Endpoint Config -->
+          <!-- Left: ATS Scoring & API Connection -->
           <div class="dark-card">
-            <h3 class="type-h1" style="font-size: 26px;">AI &amp; API Settings</h3>
+            <h3 class="type-h1" style="font-size: 26px;">Analyze CVs &amp; ATS Scoring</h3>
             <p class="type-caption" style="margin-top: 6px; margin-bottom: 20px;">
-              Configure Gemini 3.5 Flash Lite for skill extraction and connect your teammate's API.
+              Connect your teammate's API to fetch incoming CVs and run automated AI skill extraction and ATS scoring.
             </p>
 
             <div class="form-stack">
-              <div class="form-field">
-                <label for="gemini-api-key-input">Gemini API Key</label>
-                <input
-                  type="password"
-                  id="gemini-api-key-input"
-                  class="input-control dark-input"
-                  placeholder="AIza... (Optional — local fallback active)"
-                />
-              </div>
-
-              <div class="form-field">
-                <label for="gemini-model-select">AI Model</label>
-                <select id="gemini-model-select" class="input-control dark-input">
-                  <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM · 500 RPD)</option>
-                  <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM · 500 RPD)</option>
-                  <option value="gemma-4-31b-it">Gemma 4 31B (30 RPM · 14.4K RPD)</option>
-                </select>
-              </div>
-
               <div class="form-field">
                 <label for="admin-api-url-input">Teammate Admin / CV API Base URL</label>
                 <input
@@ -119,8 +100,8 @@
                 />
               </div>
 
-              <button type="button" class="btn btn-primary-dark" id="save-ai-config-btn">
-                Save Configuration
+              <button type="button" class="btn btn-primary-dark" id="run-ats-scoring-btn">
+                Analyze CVs &amp; Run ATS Scoring
               </button>
             </div>
           </div>

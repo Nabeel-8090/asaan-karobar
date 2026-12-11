@@ -23,10 +23,8 @@
     };
     dom.navStatsSummary = document.getElementById('nav-stats-summary');
 
-    dom.geminiApiKeyInput = document.getElementById('gemini-api-key-input');
-    dom.geminiModelSelect = document.getElementById('gemini-model-select');
     dom.adminApiUrlInput = document.getElementById('admin-api-url-input');
-    dom.saveAiConfigBtn = document.getElementById('save-ai-config-btn');
+    dom.runAtsScoringBtn = document.getElementById('run-ats-scoring-btn');
     dom.syncIncomingCvsBtn = document.getElementById('sync-incoming-cvs-btn');
 
     dom.applicantList = document.getElementById('applicant-list');
@@ -272,15 +270,9 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tabTarget));
     });
 
-    dom.saveAiConfigBtn.addEventListener('click', () => {
-      Config.geminiApiKey = dom.geminiApiKeyInput.value.trim();
-      Config.defaultGeminiModel = dom.geminiModelSelect.value;
+    dom.runAtsScoringBtn.addEventListener('click', async () => {
       Config.externalAdminApiUrl = dom.adminApiUrlInput.value.trim() || null;
-      showToast(
-        'Configuration Saved',
-        Config.geminiApiKey ? `Using ${Config.defaultGeminiModel}` : 'Using Local ATS Fallback',
-        'success'
-      );
+      dom.syncIncomingCvsBtn.click();
     });
 
     dom.syncIncomingCvsBtn.addEventListener('click', async () => {
