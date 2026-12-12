@@ -178,24 +178,10 @@ npm run start:backend
 npm --prefix backend run reseed
 ```
 
----
 
-## 3-Minute Live Demo Flow
-
-1. **0:00 – 0:45 (Tracks 02 + 01 · Voice Order & Dispatch):**  
-   Send a live Urdu/English WhatsApp voice note ordering a product → `.ogg` file uploads to **AWS S3** → **Gemini 3.5 Flash Lite** transcribes and drafts the reply → Owner clicks **Approve & Book Courier** → Web Storefront stock updates live and customer receives their Tracking ID on WhatsApp.
-2. **0:45 – 1:30 (Track 03 · Growth & Reviews):**  
-   Mark the order `Delivered` → customer sends a 5-star review on WhatsApp → click **Generate Growth Post** to turn the highest-rated in-stock product into a ready-to-share social post alongside **Warm Lead** 1-click follow-ups.
-3. **1:30 – 2:15 (Track 04 · People & Teams):**  
-   Send *"Sir pahunch gaya"* on WhatsApp → live Attendance table updates → **1-click Export to `.xlsx`** → review a Hiring applicant card (CV stored in **AWS S3**, scored by Gemini) behind the Owner Approval gate.
-4. **2:15 – 3:00 (Architecture, AWS & Responsible AI):**  
-   Recap **AWS S3** media/CV storage, shared **PostgreSQL** single source of truth, **Human-in-the-Loop** approvals (Rule #3), and **anonymised demo data** (Rule #4).
-
----
 
 ## Submission Details
 
 - **Hackathon:** AWSome Build Hackathon 1.0 (GIKI · 11–12 Dec 2026)
-- **Team Name:** *(Add team name)*
-- **Team Members:** *(Add member names)*
-- **Demo Video:** *(Add Google Drive / YouTube link)*
+- **Team Name:** *NEON*
+- **Team Members:** *1.Haad Majeed  2.Sheikh Nabeel  3. Naik Alam*
