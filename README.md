@@ -56,7 +56,7 @@ flowchart LR
 | Component | Path | Purpose | Live Demo URL |
 | :--- | :--- | :--- | :--- |
 | **Backend API** | `backend/` | Express + TypeScript API, Green API webhook/polling, Gemini AI, AWS S3, ExcelJS | Deployed via Render (`render.yaml`) |
-| **Owner Admin Dashboard** | `apps/admin/` | React + Vite + Tailwind + Recharts command center with Human-in-the-Loop approvals | — |
+| Owner Admin Dashboard | apps/admin/ | React + Vite + Tailwind + Recharts command center with Human-in-the-Loop approvals | Admin Dashboard |
 | **E-Commerce Storefront** | `apps/ecommerce/` *(and `external/asaan-karobar/e-commerce`)* | Customer-facing storefront synced with live PostgreSQL stock | [neon-ecommerce-phi.vercel.app](https://neon-ecommerce-phi.vercel.app/) |
 | **Courier Tracking Portal** | `apps/tcs/` *(and `external/asaan-karobar/tcs`)* | Live packet tracking portal for booked orders | [tcs-service-beta.vercel.app](https://tcs-service-beta.vercel.app/) |
 | **Attendance Portal** | `apps/attendance/` *(and `external/asaan-karobar/karobar-attendance`)* | Staff attendance, shifts, leave, and `.xlsx` export | [asaan-karobar-attendance.vercel.app](https://asaan-karobar-attendance.vercel.app/) |
