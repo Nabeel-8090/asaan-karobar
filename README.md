@@ -178,10 +178,8 @@ npm run start:backend
 npm --prefix backend run reseed
 ```
 
-
-
 ## Submission Details
 
 - **Hackathon:** AWSome Build Hackathon 1.0 (GIKI · 11–12 Dec 2026)
 - **Team Name:** *NEON*
-- **Team Members:** *1.Haad Majeed  2.Sheikh Nabeel  3. Naik Alam*
+- **Team Members:** *1. Haad Majeed  2. Sheikh Nabeel  3. Naik Alam*
