@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/s3-catalog",
+      "destination": "https://neon-ecommerce-rtld.onrender.com/api/products"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://neon-hackathon.onrender.com/api/:path*"
     },

@@ -14,13 +14,50 @@ function accentForCategory(category = '') {
   return 'neutral';
 }
 
-export function normalizeProduct(product) {
+let cachedS3Map = null;
+let pendingS3MapPromise = null;
+
+export async function loadS3ImageMap(fetcher = fetch) {
+  if (cachedS3Map) return cachedS3Map;
+  if (pendingS3MapPromise) return pendingS3MapPromise;
+
+  pendingS3MapPromise = (async () => {
+    try {
+      const options = typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+        ? { signal: AbortSignal.timeout(12000) }
+        : {};
+      const res = await fetcher('/api/s3-catalog', options);
+      if (!res || !res.ok) return new Map();
+      const data = await res.json().catch(() => ({}));
+      const map = new Map();
+      for (const item of data.products || []) {
+        const url = item?.images?.[0] || '';
+        if (item?.slug && url.includes('.amazonaws.com/')) {
+          map.set(item.slug, url);
+        }
+      }
+      if (map.size > 0) cachedS3Map = map;
+      return map;
+    } catch {
+      return new Map();
+    } finally {
+      pendingS3MapPromise = null;
+    }
+  })();
+
+  return pendingS3MapPromise;
+}
+
+export function normalizeProduct(product, s3ImageMap = null) {
   if (!product || typeof product !== 'object') return product;
-  const images = Array.isArray(product.images) && product.images.length > 0
-    ? product.images.filter(Boolean)
-    : product.image_url
-      ? [product.image_url]
-      : [];
+  const s3Url = s3ImageMap && product.slug ? s3ImageMap.get(product.slug) : '';
+  const images = s3Url
+    ? [s3Url]
+    : Array.isArray(product.images) && product.images.length > 0
+      ? product.images.filter(Boolean)
+      : product.image_url
+        ? [product.image_url]
+        : [];
   return {
     ...product,
     name: product.name || product.title || 'Product',
@@ -139,8 +176,11 @@ export const api = {
       Object.entries(params).filter(([, value]) => value !== '' && value != null),
     );
     const serialized = query.toString();
-    const data = await request(`/api/products${serialized ? `?${serialized}` : ''}`);
-    let list = (data.products || []).map(normalizeProduct);
+    const [data, s3Map] = await Promise.all([
+      request(`/api/products${serialized ? `?${serialized}` : ''}`),
+      loadS3ImageMap(),
+    ]);
+    let list = (data.products || []).map((item) => normalizeProduct(item, s3Map));
 
     // If backend returns the full unpaginated catalog, apply search/category/sort/pagination cleanly
     if (data.totalPages === undefined) {
@@ -180,8 +220,11 @@ export const api = {
     return { ...data, products: list };
   },
   product: async (slug) => {
-    const data = await request(`/api/products/${encodeURIComponent(slug)}`);
-    return { ...data, product: normalizeProduct(data.product) };
+    const [data, s3Map] = await Promise.all([
+      request(`/api/products/${encodeURIComponent(slug)}`),
+      loadS3ImageMap(),
+    ]);
+    return { ...data, product: normalizeProduct(data.product, s3Map) };
   },
   reviews: async (productId) => {
     const data = await request(`/api/products/${encodeURIComponent(productId)}/reviews`);
